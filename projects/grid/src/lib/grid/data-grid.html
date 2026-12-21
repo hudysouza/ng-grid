@@ -1,0 +1,635 @@
+@if (showToolbar()) {
+  <div class="dg-toolbar" [class]="cls().toolbar">
+    <input
+      type="search"
+      class="dg-input dg-quick"
+      [placeholder]="t().quickFilterPlaceholder"
+      [attr.aria-label]="t().quickFilterPlaceholder"
+      [value]="s().quickFilter"
+      (input)="onQuickFilter($any($event.target).value)"
+    />
+    @if (viewsKey()) {
+      <button
+        type="button"
+        class="dg-btn dg-view-btn"
+        [attr.popovertarget]="id + '-views'"
+        aria-haspopup="menu"
+        (click)="openViewMenu($event)"
+      >
+        <span class="dg-view-label">{{ t().view }}:</span>
+        <strong class="dg-view-name">{{ currentView()?.name ?? t().defaultView }}</strong>
+        @if (viewModified()) {
+          <span class="dg-view-dot" [title]="t().viewModified" [attr.aria-label]="t().viewModified">•</span>
+        }
+        ▾
+      </button>
+      <div
+        #viewPop
+        popover
+        class="dg-popover dg-views-pop"
+        role="menu"
+        [id]="id + '-views'"
+        [style.top.px]="viewMenu()?.top"
+        [style.left.px]="viewMenu()?.left"
+        [style.max-height.px]="viewMenu()?.maxHeight"
+        (beforetoggle)="onViewMenuToggle($any($event))"
+      >
+        @if (viewMenu()) {
+          <dg-view-menu
+            [views]="viewsData().views"
+            [activeId]="activeView()"
+            [defaultId]="viewsData().defaultId"
+            [modified]="viewModified()"
+            [texts]="t()"
+            (selected)="viewMenuAction(() => applyView($event))"
+            (saveCurrent)="viewMenuAction(() => saveCurrentView())"
+            (savedAs)="viewMenuAction(() => saveViewAs($event))"
+            (renamed)="viewMenuAction(() => renameView($event.id, $event.name), false)"
+            (removed)="viewMenuAction(() => deleteView($event), false)"
+            (defaultChange)="viewMenuAction(() => setDefaultView($event), false)"
+          />
+        }
+      </div>
+    }
+    <ng-content select="[dgToolbar]" />
+    @if (editMode() === 'grid' && showEditToggle()) {
+      @if (editing()) {
+        <span class="dg-pending" [class.dg-has-pending]="pendingCount() > 0">{{ t().pendingEdits(pendingCount()) }}</span>
+        <button type="button" class="dg-btn dg-btn-primary" (click)="saveEdits()">{{ t().saveEdits }}</button>
+        <button type="button" class="dg-btn" (click)="discardEdits()">{{ t().discardEdits }}</button>
+      } @else {
+        <button type="button" class="dg-btn dg-edit-btn" (click)="startEditing()">✎ {{ t().editGrid }}</button>
+      }
+    }
+    <span class="dg-spacer"></span>
+
+    @if (s().groupBy.length) {
+      <button type="button" class="dg-btn" (click)="expandAll(true)">{{ t().expandAll }}</button>
+      <button type="button" class="dg-btn" (click)="expandAll(false)">{{ t().collapseAll }}</button>
+    }
+    @if (hasFilters()) {
+      <button type="button" class="dg-btn" (click)="clearFilters()">{{ t().clearFilters }}</button>
+    }
+    @if (canExport()) {
+      <button type="button" class="dg-btn" (click)="exportCsv()">{{ t().exportCsv }}</button>
+    }
+    <button type="button" class="dg-btn" [attr.popovertarget]="id + '-cols'" (click)="positionMenu($event)">
+      {{ t().columns }} ▾
+    </button>
+    <div
+      popover
+      class="dg-menu"
+      [id]="id + '-cols'"
+      [style.top.px]="menuPos().top"
+      [style.right.px]="menuPos().right"
+    >
+      @for (c of allColumns(); track c.field) {
+        <label class="dg-menu-item">
+          <input type="checkbox" [checked]="c.visible" (change)="setColumnVisible(c.field, $any($event.target).checked)" />
+          {{ c.label }}
+        </label>
+      }
+    </div>
+  </div>
+}
+
+@if (showGroupPanel()) {
+  <div
+    class="dg-group-panel"
+    [class]="cls().groupPanel"
+    cdkDropList
+    [id]="id + '-groups'"
+    cdkDropListOrientation="horizontal"
+    [cdkDropListConnectedTo]="[id + '-header']"
+    [cdkDropListEnterPredicate]="canEnterGroupPanel"
+    (cdkDropListDropped)="onGroupDrop($event)"
+  >
+    @for (g of groupChips(); track g.field; let last = $last) {
+      <div class="dg-chip" cdkDrag [cdkDragData]="g.field" (cdkDragEnded)="onDragEnded()">
+        <span>{{ g.label }}</span>
+        <button type="button" class="dg-chip-remove" [title]="t().removeGroup" (click)="removeGroup(g.field)">×</button>
+      </div>
+      @if (!last) {
+        <span class="dg-chip-sep" aria-hidden="true">›</span>
+      }
+    } @empty {
+      <span class="dg-group-hint">{{ t().groupPanelHint }}</span>
+    }
+  </div>
+}
+
+<div
+  #viewport
+  class="dg-viewport"
+  role="grid"
+  tabindex="0"
+  [class.dg-has-focus]="hasFocus()"
+  [class.dg-shadow-left]="scrollShadow().left"
+  [class.dg-shadow-right]="scrollShadow().right"
+  [attr.aria-rowcount]="length() + headerRowCount()"
+  [attr.aria-colcount]="viewColumns().length"
+  [attr.aria-multiselectable]="selectionMode() === 'multiple' ? true : null"
+  [attr.aria-activedescendant]="hasFocus() ? activeDescendant() : null"
+  (scroll)="onScroll()"
+  (focus)="onViewportFocus($event)"
+  (pointerdown)="onViewportPointerDown($event)"
+  (blur)="hasFocus.set(false)"
+  (keydown)="onKeyDown($event)"
+  (copy)="onCopy($event)"
+  (paste)="onPaste($event)"
+>
+  <div #head class="dg-head" [class]="cls().header" role="rowgroup" [style.min-width.px]="totalWidth()">
+    @for (band of bandRows(); track $index) {
+      <div class="dg-band-row" role="row" [style.grid-template-columns]="gridTemplate()">
+        @for (b of band; track b.start) {
+          <div
+            class="dg-band-cell"
+            role="columnheader"
+            [class]="b.cls"
+            [style.grid-column]="b.start + ' / span ' + b.span"
+            [style.left.px]="b.left"
+            [style.right.px]="b.right"
+            [attr.aria-colspan]="b.span"
+          >
+            @if (b.label !== null) {
+              <span class="dg-band-label" [style.left.px]="b.labelLeft" [title]="b.label">{{ b.label }}</span>
+            }
+          </div>
+        }
+      </div>
+    }
+    <div
+      class="dg-header-row"
+      role="row"
+      cdkDropList
+      [id]="id + '-header'"
+      cdkDropListOrientation="horizontal"
+      [cdkDropListConnectedTo]="showGroupPanel() ? [id + '-groups'] : []"
+      (cdkDropListDropped)="onHeaderDrop($event)"
+      [style.grid-template-columns]="gridTemplate()"
+    >
+      @if (detailColumn()) {
+        <div class="dg-hcell dg-exp-cell dg-pinned dg-pin-left" [class.dg-pin-edge]="expanderIsPinEdge()" role="columnheader"></div>
+      }
+      @if (checkboxColumn()) {
+        <div class="dg-hcell dg-sel-cell dg-pinned dg-pin-left" [class.dg-pin-edge]="selectIsPinEdge()" [style.left.px]="selectLeft()" role="columnheader">
+          @if (headerCheckbox(); as hc) {
+            <input
+              type="checkbox"
+              [checked]="hc.all"
+              [indeterminate]="hc.some"
+              [attr.aria-label]="t().selectAllRows"
+              [title]="t().selectAllRows"
+              (change)="onHeaderCheckbox()"
+            />
+          }
+        </div>
+      }
+      @for (vc of viewColumns(); track vc.field) {
+        <div
+          class="dg-hcell"
+          role="columnheader"
+          [class.dg-sortable]="vc.sortable"
+          [class.dg-sorted]="vc.sortDir"
+          [class]="'dg-align-' + vc.align + vc.pinClass + ' ' + cls().headerCell + ' ' + (vc.col.headerClass ?? '')"
+          [style.left.px]="vc.stickyLeft"
+          [style.right.px]="vc.stickyRight"
+          [attr.aria-sort]="vc.sortDir === 'asc' ? 'ascending' : vc.sortDir === 'desc' ? 'descending' : null"
+          [attr.tabindex]="vc.sortable ? 0 : null"
+          cdkDrag
+          [cdkDragData]="vc.field"
+          [cdkDragDisabled]="!vc.reorderable && !vc.groupable"
+          cdkDragPreviewContainer="parent"
+          (cdkDragEnded)="onDragEnded()"
+          (click)="onHeaderClick(vc, $event)"
+          (keydown.enter)="onHeaderKey(vc, $any($event))"
+          (keydown.space)="onHeaderKey(vc, $any($event))"
+          (contextmenu)="openColumnMenu(vc, $event, true)"
+        >
+
+          <span class="dg-hlabel" [title]="vc.label">{{ vc.label }}</span>
+          @if (vc.sortDir) {
+            <span class="dg-sort-icon" aria-hidden="true">
+              {{ vc.sortDir === 'asc' ? '↑' : '↓' }}
+              @if (s().sort.length > 1) {
+                <sub>{{ vc.sortIndex + 1 }}</sub>
+              }
+            </span>
+          }
+          @if (showFilterMenu() && vc.filterable) {
+            <button
+              type="button"
+              class="dg-filter-btn"
+              [class.dg-active]="vc.filterItem"
+              [class.dg-open]="filterMenu()?.field === vc.field"
+              [title]="t().filter"
+              [attr.aria-label]="t().filter + ': ' + vc.label"
+              aria-haspopup="dialog"
+              [attr.aria-expanded]="filterMenu()?.field === vc.field"
+              (click)="openFilterMenu(vc, $event)"
+              (mousedown)="$event.stopPropagation()"
+              (touchstart)="$event.stopPropagation()"
+              (keydown.enter)="$event.stopPropagation()"
+              (keydown.space)="$event.stopPropagation()"
+            >
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M2 3h12l-4.5 5.2V13l-3-1.5V8.2z" />
+              </svg>
+            </button>
+          }
+          @if (vc.menu) {
+            <button
+              type="button"
+              class="dg-filter-btn dg-menu-trigger"
+              [class.dg-open]="columnMenu()?.field === vc.field"
+              [title]="t().columnMenu"
+              [attr.aria-label]="t().columnMenu + ': ' + vc.label"
+              aria-haspopup="menu"
+              [attr.aria-expanded]="columnMenu()?.field === vc.field"
+              (click)="openColumnMenu(vc, $event)"
+              (mousedown)="$event.stopPropagation()"
+              (touchstart)="$event.stopPropagation()"
+              (keydown.enter)="$event.stopPropagation()"
+              (keydown.space)="$event.stopPropagation()"
+            >
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <circle cx="8" cy="3.5" r="1.3" />
+                <circle cx="8" cy="8" r="1.3" />
+                <circle cx="8" cy="12.5" r="1.3" />
+              </svg>
+            </button>
+          }
+          @if (vc.resizable) {
+            <span
+              class="dg-resize"
+              aria-hidden="true"
+              [title]="t().autoSize"
+              (dblclick)="autoSizeColumn(vc.field); $event.stopPropagation()"
+              (pointerdown)="startResize($event, vc)"
+              (mousedown)="$event.stopPropagation()"
+              (touchstart)="$event.stopPropagation()"
+            ></span>
+          }
+        </div>
+      }
+    </div>
+
+    @if (showFilterRow()) {
+      <div class="dg-filter-row" [class]="cls().filterRow" role="row" [style.grid-template-columns]="gridTemplate()">
+        @if (detailColumn()) {
+          <div class="dg-fcell dg-pinned dg-pin-left" [class.dg-pin-edge]="expanderIsPinEdge()" style="left: 0"></div>
+        }
+        @if (checkboxColumn()) {
+          <div class="dg-fcell dg-pinned dg-pin-left" [class.dg-pin-edge]="selectIsPinEdge()" [style.left.px]="selectLeft()"></div>
+        }
+        @for (vc of viewColumns(); track vc.field) {
+          <div class="dg-fcell" role="gridcell" [class]="vc.pinClass" [style.left.px]="vc.stickyLeft" [style.right.px]="vc.stickyRight">
+            @if (vc.filterable) {
+              <dg-filter-cell
+                [field]="vc.field"
+                [label]="vc.label"
+                [type]="vc.filterType"
+                [item]="vc.filterItem"
+                [texts]="t()"
+                (filterChange)="setCondition(vc.field, $event)"
+              />
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="dg-body" role="rowgroup" [style.height.px]="bodyHeight()" [style.min-width.px]="totalWidth()">
+    <div class="dg-rows" [style.top.px]="rowsOffset()">
+    @let ed = editSession();
+    @for (r of visibleRows(); track r.track) {
+      @if (r.group; as g) {
+        <div
+          class="dg-row dg-group-row"
+          [class]="r.cls"
+          role="row"
+          [attr.aria-rowindex]="r.index + 1 + headerRowCount()"
+          [attr.data-index]="r.index"
+          [attr.aria-expanded]="g.expanded"
+          [attr.aria-level]="g.level + 1"
+          [style.transform]="'translateY(' + r.top + 'px)'"
+          [style.grid-template-columns]="gridTemplate()"
+        >
+          <div
+            class="dg-cell dg-group-cell"
+            role="gridcell"
+            [style.grid-column]="'1 / span ' + (groupSpan() + leadCount())"
+            [style.padding-inline-start.px]="8 + g.level * config.groupIndent"
+            [id]="id + '-g-' + r.index"
+            [class.dg-active]="activeCell()?.row === r.index"
+            (click)="onGroupClick(r, g.key)"
+          >
+            <!-- O rótulo fica "grudado" à esquerda ao rolar na horizontal. -->
+            <span class="dg-group-label" [style.left.px]="8 + g.level * config.groupIndent">
+              <button type="button" tabindex="-1" class="dg-toggle" [attr.aria-label]="groupLabel(g)" [class.dg-open]="g.expanded">›</button>
+              @if (groupCellDef(); as def) {
+                <span class="dg-user"><ng-container *ngTemplateOutlet="def.template; context: { $implicit: g, label: groupLabel(g) }" /></span>
+              } @else {
+                <span class="dg-group-field">{{ groupHeader(g) }}:</span>
+                <strong class="dg-group-value">{{ groupLabel(g) }}</strong>
+                <span class="dg-group-count">({{ g.count }})</span>
+              }
+            </span>
+          </div>
+          @for (vc of aggColumns(); track vc.field) {
+            <div
+              class="dg-cell dg-agg"
+              role="gridcell"
+              [class]="'dg-align-' + vc.align + vc.pinClass"
+              [style.left.px]="vc.stickyLeft"
+              [style.right.px]="vc.stickyRight"
+            >
+              {{ formatAggregate(vc, g.aggregates[vc.field]) }}
+            </div>
+          }
+        </div>
+      } @else if (r.data !== null) {
+        <div
+          class="dg-row"
+          role="row"
+          [class]="r.cls"
+          [class.dg-odd]="r.index % 2 === 1"
+          [class.dg-selected]="r.selected"
+          [class.dg-active-row]="!cellMode() && activeCell()?.row === r.index"
+          [class.dg-row-editing]="ed?.row === r.index"
+          [class.dg-row-edit-mode]="ed?.mode === 'row' && ed?.row === r.index"
+          [id]="id + '-r-' + r.index"
+          [class.dg-selectable]="selectionMode() !== 'none' && selectOnRowClick()"
+          [attr.aria-rowindex]="r.index + 1 + headerRowCount()"
+          [attr.data-index]="r.index"
+          [attr.aria-selected]="selectionMode() !== 'none' ? r.selected : null"
+          [style.transform]="'translateY(' + r.top + 'px)'"
+          [style.grid-template-columns]="gridTemplate()"
+          (mousedown)="onRowMouseDown($event)"
+          (click)="onRowClick(r, $event)"
+          (dblclick)="onRowDblClick(r, $event)"
+        >
+          @if (detailColumn()) {
+            <div class="dg-cell dg-exp-cell dg-pinned dg-pin-left" [class.dg-pin-edge]="expanderIsPinEdge()" role="gridcell">
+              @if (r.canExpand) {
+                <button
+                  type="button"
+                  tabindex="-1"
+                  class="dg-toggle"
+                  [class.dg-open]="r.detail !== null"
+                  [attr.aria-expanded]="r.detail !== null"
+                  [attr.aria-label]="r.detail !== null ? t().hideDetails : t().showDetails"
+                  [title]="r.detail !== null ? t().hideDetails : t().showDetails"
+                  (click)="$event.stopPropagation(); toggleDetail(r.data)"
+                >›</button>
+              }
+            </div>
+          }
+          @if (checkboxColumn()) {
+            <div class="dg-cell dg-sel-cell dg-pinned dg-pin-left" [class.dg-pin-edge]="selectIsPinEdge()" [style.left.px]="selectLeft()" role="gridcell">
+              <input
+                type="checkbox"
+                [checked]="r.selected"
+                [attr.aria-label]="t().selectRow"
+                (click)="onCheckboxClick(r, $event)"
+              />
+            </div>
+          }
+          @for (cell of r.cells; track cell.field; let i = $index, first = $first) {
+            @let ec = ed?.row === r.index ? ed?.cells?.get(cell.field) : undefined;
+            <div
+              class="dg-cell"
+              role="gridcell"
+              [id]="id + '-c-' + r.index + '-' + i"
+              [attr.data-col]="i"
+              [class]="'dg-align-' + viewColumns()[i].align + viewColumns()[i].pinClass + ' ' + cell.cls"
+              [style.left.px]="viewColumns()[i].stickyLeft"
+              [style.right.px]="viewColumns()[i].stickyRight"
+              [class.dg-active]="cellMode() && activeCell()?.row === r.index && activeCell()?.col === i"
+              [class.dg-editing]="!!ec"
+              [style.padding-inline-start.px]="first && r.level ? 8 + r.level * config.groupIndent : null"
+            >
+              @if (ec) {
+                <div
+                  class="dg-editor-wrap"
+                  [attr.data-field]="ec.field"
+                  (keydown)="onEditorKeydown($event, ec)"
+                  (focusout)="onEditorFocusOut($event)"
+                  (dblclick)="$event.stopPropagation()"
+                >
+                  @if (ec.custom) {
+                    <span class="dg-user"><ng-container *ngTemplateOutlet="ec.custom; context: ec.ctx" /></span>
+                  } @else if (ec.kind === 'select') {
+                    <select
+                      class="dg-editor"
+                      [attr.aria-label]="viewColumns()[i].label"
+                      [attr.aria-invalid]="editErrors()[ec.field] ? true : null"
+                      (change)="setDraft(ec, $any($event.target).value)"
+                    >
+                      @for (o of ec.options; track $index) {
+                        <option [value]="$index" [selected]="$index + '' === ec.initial">{{ o.label }}</option>
+                      }
+                    </select>
+                  } @else if (ec.kind === 'checkbox') {
+                    <label class="dg-editor dg-editor-check">
+                      <input
+                        type="checkbox"
+                        [checked]="ec.initial === 'true'"
+                        [attr.aria-label]="viewColumns()[i].label"
+                        (change)="setDraft(ec, $any($event.target).checked)"
+                      />
+                    </label>
+                  } @else {
+                    <input
+                      class="dg-editor"
+                      [class.dg-align-right]="ec.kind === 'number'"
+                      [type]="ec.kind === 'date' ? 'date' : 'text'"
+                      [attr.inputmode]="ec.kind === 'number' ? 'decimal' : null"
+                      [value]="ec.initial"
+                      [attr.aria-label]="viewColumns()[i].label"
+                      [attr.aria-invalid]="editErrors()[ec.field] ? true : null"
+                      (input)="setDraft(ec, $any($event.target).value)"
+                    />
+                  }
+                  @if (ed?.mode === 'cell' && editErrors()[ec.field]; as err) {
+                    <div class="dg-editor-error" role="alert">{{ err }}</div>
+                  }
+                </div>
+              } @else if (viewColumns()[i].template; as tpl) {
+                <span class="dg-user"><ng-container
+                  *ngTemplateOutlet="tpl; context: { $implicit: cell.value, row: r.data, column: viewColumns()[i].col, index: r.index }"
+                /></span>
+              } @else {
+                {{ cell.text }}
+              }
+            </div>
+          }
+        </div>
+        @if (ed?.mode === 'row' && ed?.row === r.index) {
+          <div
+            class="dg-row-actions"
+            [style.transform]="'translate(-100%, ' + (r.top + rowHeight()) + 'px)'"
+            [style.left.px]="hScroll() + viewportWidth() - 8"
+            (focusout)="onEditorFocusOut($event)"
+          >
+            @if (rowErrorList().length) {
+              <ul class="dg-row-errors" role="alert">
+                @for (e of rowErrorList(); track $index) {
+                  <li>
+                    @if (e.label) {
+                      <strong>{{ e.label }}:</strong>
+                    }
+                    {{ e.message }}
+                  </li>
+                }
+              </ul>
+            }
+            <button type="button" class="dg-btn dg-btn-primary" (click)="commitEdit('down')">{{ t().saveRow }}</button>
+            <button type="button" class="dg-btn" (click)="cancelEdit()">{{ t().cancel }}</button>
+          </div>
+        }
+        @if (r.detail !== null && detailDef(); as def) {
+          <div
+            class="dg-detail"
+            role="row"
+            [style.transform]="'translateY(' + (r.top + rowHeight()) + 'px)'"
+            [style.height.px]="r.detail"
+            [style.width.px]="totalWidth()"
+          >
+            <!-- Fica "grudado" na área visível ao rolar na horizontal. -->
+            <div class="dg-detail-inner dg-user" role="gridcell" [attr.aria-colspan]="viewColumns().length" [style.width.px]="viewportWidth()">
+              <ng-container *ngTemplateOutlet="def.template; context: r.detailCtx" />
+            </div>
+          </div>
+        }
+      } @else {
+        <div class="dg-row dg-loading-row" role="row" [style.transform]="'translateY(' + r.top + 'px)'">
+          <span class="dg-skeleton"></span>
+        </div>
+      }
+    }
+    </div>
+  </div>
+
+  @if (!length() && !loading()) {
+    <div class="dg-empty">{{ t().noRows }}</div>
+  }
+</div>
+
+<div
+  #filterPop
+  popover
+  class="dg-popover"
+  role="dialog"
+  [style.top.px]="filterMenu()?.top"
+  [style.left.px]="filterMenu()?.left"
+  [style.max-height.px]="filterMenu()?.maxHeight"
+  (beforetoggle)="onFilterPopToggle($any($event))"
+>
+  @for (vc of filterMenuColumns(); track vc.field) {
+    <dg-filter-menu
+      [field]="vc.field"
+      [label]="vc.label"
+      [type]="vc.filterType"
+      [item]="vc.filterItem"
+      [texts]="t()"
+      [showValues]="vc.filterValues && !!ds().distinctValues"
+      [loadValues]="valuesLoader(vc)"
+      (applied)="applyFilterMenu(vc.field, $event)"
+    />
+  }
+</div>
+
+<div
+  #columnPop
+  popover
+  class="dg-popover dg-colmenu"
+  role="menu"
+  [style.top.px]="columnMenu()?.top"
+  [style.left.px]="columnMenu()?.left"
+  [style.max-height.px]="columnMenu()?.maxHeight"
+  (beforetoggle)="onColumnMenuToggle($any($event))"
+  (keydown)="onMenuKeydown($event)"
+>
+  @for (vc of columnMenuColumns(); track vc.field) {
+    <div class="dg-fm-title">{{ vc.label }}</div>
+    @if (vc.sortable) {
+      <button type="button" role="menuitem" class="dg-menu-btn" [class.dg-checked]="vc.sortDir === 'asc'" (click)="menuAction(() => setSort(vc.field, 'asc'))">
+        <span class="dg-mi" aria-hidden="true">↑</span>{{ t().sortAsc }}
+      </button>
+      <button type="button" role="menuitem" class="dg-menu-btn" [class.dg-checked]="vc.sortDir === 'desc'" (click)="menuAction(() => setSort(vc.field, 'desc'))">
+        <span class="dg-mi" aria-hidden="true">↓</span>{{ t().sortDesc }}
+      </button>
+      @if (vc.sortDir) {
+        <button type="button" role="menuitem" class="dg-menu-btn" (click)="menuAction(() => setSort(vc.field, null))">
+          <span class="dg-mi" aria-hidden="true">✕</span>{{ t().clearSort }}
+        </button>
+      }
+      <hr />
+    }
+    <button type="button" role="menuitem" class="dg-menu-btn" [class.dg-checked]="vc.pin === 'left'" (click)="menuAction(() => pinColumn(vc.field, vc.pin === 'left' ? null : 'left'))">
+      <span class="dg-mi" aria-hidden="true">⇤</span>{{ t().pinLeft }}
+    </button>
+    <button type="button" role="menuitem" class="dg-menu-btn" [class.dg-checked]="vc.pin === 'right'" (click)="menuAction(() => pinColumn(vc.field, vc.pin === 'right' ? null : 'right'))">
+      <span class="dg-mi" aria-hidden="true">⇥</span>{{ t().pinRight }}
+    </button>
+    @if (vc.pin) {
+      <button type="button" role="menuitem" class="dg-menu-btn" (click)="menuAction(() => pinColumn(vc.field, null))">
+        <span class="dg-mi" aria-hidden="true">↔</span>{{ t().unpin }}
+      </button>
+    }
+    <hr />
+    @if (vc.groupable) {
+      @if (s().groupBy.includes(vc.field)) {
+        <button type="button" role="menuitem" class="dg-menu-btn" (click)="menuAction(() => removeGroup(vc.field))">
+          <span class="dg-mi" aria-hidden="true">▤</span>{{ t().ungroupColumn }}
+        </button>
+      } @else {
+        <button type="button" role="menuitem" class="dg-menu-btn" (click)="menuAction(() => addGroup(vc.field))">
+          <span class="dg-mi" aria-hidden="true">▤</span>{{ t().groupByColumn }}
+        </button>
+      }
+      <hr />
+    }
+    <button type="button" role="menuitem" class="dg-menu-btn" (click)="menuAction(() => autoSizeColumn(vc.field))">
+      <span class="dg-mi" aria-hidden="true">⟷</span>{{ t().autoSize }}
+    </button>
+    <button type="button" role="menuitem" class="dg-menu-btn" (click)="menuAction(() => autoSizeAllColumns())">
+      <span class="dg-mi" aria-hidden="true">⇔</span>{{ t().autoSizeAll }}
+    </button>
+    <hr />
+    <button
+      type="button"
+      role="menuitem"
+      class="dg-menu-btn"
+      [disabled]="viewColumns().length <= 1"
+      (click)="menuAction(() => setColumnVisible(vc.field, false))"
+    >
+      <span class="dg-mi" aria-hidden="true">⊘</span>{{ t().hideColumn }}
+    </button>
+    <button type="button" role="menuitem" class="dg-menu-btn" (click)="menuAction(() => resetColumns())">
+      <span class="dg-mi" aria-hidden="true">⟲</span>{{ t().resetColumns }}
+    </button>
+  }
+</div>
+
+@if (loading()) {
+  <div class="dg-progress" role="progressbar" [attr.aria-label]="t().loading"></div>
+}
+
+@if (showFooter()) {
+  <div class="dg-footer" [class]="cls().footer">
+    <span>
+      {{ t().rowCount(filteredCount() ?? length(), totalCount()) }}
+      @if (selection().length) {
+        · <strong class="dg-sel-count">{{ t().selectedRows(selection().length) }}</strong>
+        <button type="button" class="dg-link" (click)="clearSelection()">{{ t().clearSelection }}</button>
+      }
+    </span>
+    @if (copiedMessage()) {
+      <span class="dg-copied" role="status">{{ copiedMessage() }}</span>
+    }
+    <ng-content select="[dgFooter]" />
+  </div>
+}

@@ -1,0 +1,69 @@
+<header class="top">
+  <h1>Demo completa</h1>
+  <nav class="tabs">
+    <button [class.active]="tab() === 'client'" (click)="tab.set('client')">Cliente · 100 mil linhas</button>
+    <button [class.active]="tab() === 'server'" (click)="tab.set('server')">Servidor · 1 milhão (simulado)</button>
+  </nav>
+  <span class="grow"></span>
+  <button (click)="reset()">Redefinir layout</button>
+</header>
+
+<p class="hint">
+  Clique na linha para selecionar (Ctrl = alternar, Shift = intervalo) · <strong>›</strong> abre o detalhe do pedido (→/← no teclado) · <strong>edição:</strong> duplo clique, Enter ou digite numa célula (Tab avança, Esc cancela, Ctrl+V cola do Excel, Ctrl+Z desfaz) · teclado: setas, Espaço, Shift+setas, Ctrl+A, Ctrl+C, Enter · use o funil no cabeçalho para filtrar por condição ou por valores · clique no cabeçalho para ordenar (Shift + clique = várias colunas) · arraste cabeçalhos para reordenar ·
+  arraste para a faixa de cima para agrupar · puxe a borda do cabeçalho para redimensionar (duplo clique ajusta ao conteúdo) · ⋮ ou clique direito no cabeçalho abre o menu da coluna.
+  O layout fica salvo no navegador.
+</p>
+
+<main>
+  @if (tab() === 'client') {
+    <dg-grid
+      [columns]="columns"
+      [data]="orders()"
+      [(state)]="clientState"
+      viewsKey="pedidos"
+      [(activeView)]="clientView"
+      [rowClass]="isLate"
+     
+      selectionMode="multiple"
+      [rowId]="orderId"
+      [(selection)]="selected"
+      (rowActivate)="opened.set($event.row)"
+      (cellEdit)="onEdit($event)"
+    >
+      <ng-template dgCell="pago" let-value>
+        <span class="badge" [class.ok]="value">{{ value ? 'Pago' : 'Pendente' }}</span>
+      </ng-template>
+      <ng-template dgDetail let-o let-close="close">
+        <div class="detail">
+          <dl class="detail-info">
+            <dt>Pedido</dt><dd>#{{ o.id }}</dd>
+            <dt>Cliente</dt><dd>{{ o.cliente }}</dd>
+            <dt>Cidade</dt><dd>{{ o.cidade }}/{{ o.uf }}</dd>
+            <dt>Vendedor</dt><dd>{{ o.vendedor.nome }}</dd>
+            <dt>Status</dt><dd><span class="badge" [class.ok]="o.pago">{{ o.pago ? 'Pago' : 'Pendente' }}</span></dd>
+            <dd><button type="button" class="link" (click)="close()">Fechar</button></dd>
+          </dl>
+          <dg-grid class="detail-grid" [columns]="itemColumns" [data]="itemsOf(o)" [showToolbar]="false" [showGroupPanel]="false" [rowHeight]="30" />
+        </div>
+      </ng-template>
+      <span dgFooter>
+        @if (lastEdit(); as e) {
+          Editado: <strong>#{{ e.row.id }} · {{ e.column.header }}</strong> ·
+        }
+        @if (opened(); as o) {
+          Aberto: <strong>#{{ o.id }} · {{ o.cliente }}</strong> ·
+        }
+        @if (selected().length) {
+          Total selecionado: <strong>{{ selectedTotal() }}</strong>
+        }
+      </span>
+    </dg-grid>
+  } @else {
+    <dg-grid [columns]="columns" [dataSource]="server()" [(state)]="serverState"
+      selectionMode="multiple" [rowId]="orderId" [(selection)]="serverSelected">
+      <ng-template dgCell="pago" let-value>
+        <span class="badge" [class.ok]="value">{{ value ? 'Pago' : 'Pendente' }}</span>
+      </ng-template>
+    </dg-grid>
+  }
+</main>

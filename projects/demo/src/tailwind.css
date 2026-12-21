@@ -1,0 +1,14 @@
+/*
+ * Tailwind da demo: só tema + utilitários (sem o preflight, para não mexer no visual das páginas).
+ * As classes usadas nos exemplos (`classes`, `cellClass`, templates) saem daqui.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme) theme(static); /* todas as cores, para os seletores da página */
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source './app';
+
+@custom-variant dark (&:where(.demo-dark, .demo-dark *));
+
+@theme {
+  --color-primary: var(--color-blue-600);
+}

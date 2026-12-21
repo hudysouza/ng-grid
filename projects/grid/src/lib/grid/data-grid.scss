@@ -1,0 +1,1231 @@
+// Os estilos do grid ficam na camada `components.dg-grid`: qualquer CSS sem camada da aplicação
+// (e as utilidades do Tailwind, que ficam na camada `utilities`) vence sem precisar de
+// especificidade maior nem de !important. Tema: sobrescreva as variáveis `--dg-*` (ver themes/).
+@layer components.dg-grid {
+  // Controles do grid herdam a fonte (sem depender de reset da aplicação).
+  :where(.dg-grid) :where(button, input, select, textarea) {
+    font: inherit;
+    letter-spacing: inherit;
+  }
+
+  // Envolve templates do usuário sem afetar o layout.
+  span.dg-user {
+    display: contents;
+  }
+
+  // Valores padrão no :root (especificidade zero): uma variável definida em qualquer ancestral
+  // do grid (ou no próprio dg-grid) vale para ele e para os grids aninhados.
+  :where(:root) {
+    --dg-font: inherit;
+    --dg-font-size: 13px;
+    --dg-bg: #ffffff;
+    --dg-fg: #1f2328;
+    --dg-muted: #6b7280;
+    --dg-border: #e5e7eb;
+    --dg-header-bg: #f8fafc;
+    --dg-header-fg: #374151;
+    --dg-row-alt: #fbfcfd;
+    --dg-row-hover: #f1f5f9;
+    --dg-group-bg: #f3f4f6;
+    --dg-accent: #2563eb;
+    --dg-accent-soft: #dbeafe;
+    --dg-selected-bg: #eff6ff;
+    --dg-selected-hover: #dbeafe;
+    --dg-input-bg: #ffffff;
+    --dg-radius: 6px;
+    --dg-cell-px: 10px;
+  }
+
+  .dg-grid {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    min-height: 200px;
+    height: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
+    font-family: var(--dg-font);
+    font-size: var(--dg-font-size);
+    color: var(--dg-fg);
+    background: var(--dg-bg);
+    border: 1px solid var(--dg-border);
+    border-radius: var(--dg-radius);
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+  }
+
+  // Escuro: a classe `dg-dark` no dg-grid ou em qualquer ancestral.
+  :where(.dg-dark) {
+    --dg-bg: #0f1115;
+    --dg-fg: #e5e7eb;
+    --dg-muted: #9ca3af;
+    --dg-border: #262a33;
+    --dg-header-bg: #161a21;
+    --dg-header-fg: #d1d5db;
+    --dg-row-alt: #12151b;
+    --dg-row-hover: #1c212b;
+    --dg-group-bg: #191d25;
+    --dg-accent: #60a5fa;
+    --dg-accent-soft: #1e3a5f;
+    --dg-selected-bg: #172554;
+    --dg-selected-hover: #1e3a8a;
+    --dg-input-bg: #0b0d11;
+  }
+  :where(.dg-dark) .dg-grid,
+  .dg-grid.dg-dark {
+    color-scheme: dark;
+  }
+
+  // ---------- Toolbar ----------
+  .dg-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px;
+    border-bottom: 1px solid var(--dg-border);
+    flex-wrap: wrap;
+  }
+
+  .dg-spacer {
+    flex: 1;
+  }
+
+  .dg-quick {
+    width: 240px;
+    max-width: 100%;
+  }
+
+  .dg-btn {
+    font: inherit;
+    color: inherit;
+    background: var(--dg-bg);
+    border: 1px solid var(--dg-border);
+    border-radius: var(--dg-radius);
+    padding: 5px 10px;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:hover {
+      background: var(--dg-row-hover);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--dg-accent);
+      outline-offset: 1px;
+    }
+  }
+
+  .dg-input {
+    font: inherit;
+    color: inherit;
+    background: var(--dg-input-bg);
+    border: 1px solid var(--dg-border);
+    border-radius: calc(var(--dg-radius) - 2px);
+    padding: 4px 8px;
+    min-width: 0;
+
+    &:focus {
+      outline: none;
+      border-color: var(--dg-accent);
+      box-shadow: 0 0 0 2px var(--dg-accent-soft);
+    }
+  }
+
+  .dg-menu {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    min-width: 200px;
+    max-height: 60vh;
+    overflow: auto;
+    padding: 6px;
+    color: var(--dg-fg);
+    background: var(--dg-bg);
+    border: 1px solid var(--dg-border);
+    border-radius: var(--dg-radius);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.15);
+  }
+
+  .dg-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:hover {
+      background: var(--dg-row-hover);
+    }
+  }
+
+  // ---------- Painel de agrupamento ----------
+  .dg-group-panel {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--dg-border);
+    background: var(--dg-header-bg);
+
+    &.cdk-drop-list-receiving {
+      background: var(--dg-accent-soft);
+    }
+  }
+
+  .dg-group-hint {
+    color: var(--dg-muted);
+    font-style: italic;
+    pointer-events: none;
+  }
+
+  .dg-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 4px 3px 10px;
+    border-radius: 999px;
+    background: var(--dg-accent-soft);
+    color: var(--dg-fg);
+    cursor: grab;
+    white-space: nowrap;
+  }
+
+  .dg-chip-remove {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    line-height: 1;
+
+    &:hover {
+      background: rgb(0 0 0 / 0.1);
+    }
+  }
+
+  .dg-chip-sep {
+    color: var(--dg-muted);
+  }
+
+  // ---------- Viewport ----------
+  .dg-viewport {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .dg-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--dg-header-bg);
+    border-bottom: 1px solid var(--dg-border);
+  }
+
+  .dg-header-row,
+  .dg-band-row,
+  .dg-filter-row,
+  .dg-row {
+    display: grid;
+    width: 100%;
+  }
+
+  .dg-hcell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: calc(var(--dg-row-height, 36px) + 2px);
+    padding: 0 var(--dg-cell-px);
+    font-weight: 600;
+    color: var(--dg-header-fg);
+    background: var(--dg-header-bg);
+    border-right: 1px solid var(--dg-border);
+    user-select: none;
+    overflow: hidden;
+
+    &.dg-sortable {
+      cursor: pointer;
+    }
+    &.dg-sortable:hover {
+      background: var(--dg-row-hover);
+    }
+    &.dg-sorted {
+      color: var(--dg-accent);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--dg-accent);
+      outline-offset: -2px;
+    }
+    &.dg-align-end .dg-hlabel {
+      text-align: end;
+    }
+    &.dg-align-center .dg-hlabel {
+      text-align: center;
+    }
+  }
+
+  .dg-hlabel {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dg-sort-icon {
+    flex: none;
+    font-size: 12px;
+
+    sub {
+      font-size: 9px;
+    }
+  }
+
+  .dg-resize {
+    position: absolute;
+    top: 0;
+    right: -1px;
+    width: 7px;
+    height: 100%;
+    cursor: col-resize;
+    touch-action: none;
+    z-index: 1;
+
+    &:hover,
+    &:active {
+      background: var(--dg-accent);
+      opacity: 0.5;
+    }
+  }
+
+  // Botão de filtro no cabeçalho
+  .dg-filter-btn {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-right: 2px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--dg-muted);
+    cursor: pointer;
+    opacity: 0.6;
+    overflow: hidden;
+    transition:
+      width 120ms ease,
+      margin 120ms ease,
+      opacity 120ms ease;
+
+    svg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linejoin: round;
+    }
+    &:hover,
+    &:focus-visible,
+    &.dg-open {
+      opacity: 1;
+      background: var(--dg-row-hover);
+      color: var(--dg-fg);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--dg-accent);
+    }
+    &.dg-active {
+      opacity: 1;
+      color: var(--dg-accent);
+
+      svg {
+        fill: currentColor;
+      }
+    }
+  }
+  // Botões do cabeçalho só ocupam espaço ao passar o mouse / com foco (ou quando o filtro está ativo),
+  // para não esconder o rótulo de colunas estreitas.
+  @media (hover: hover) {
+    .dg-hcell:not(:hover):not(:focus-within) .dg-filter-btn:not(.dg-active):not(.dg-open) {
+      width: 0;
+      margin: 0;
+      opacity: 0;
+    }
+  }
+  .dg-hcell:hover .dg-filter-btn {
+    opacity: 1;
+  }
+
+  // Popup do filtro (top layer via Popover API)
+  .dg-popover {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    width: 300px;
+    max-height: min(560px, calc(100vh - 16px));
+    overflow: auto;
+    color: var(--dg-fg);
+    background: var(--dg-bg);
+    border: 1px solid var(--dg-border);
+    border-radius: var(--dg-radius);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+    font-size: var(--dg-font-size);
+  }
+
+  .dg-filter-menu {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dg-fm-title {
+    padding: 10px 12px 4px;
+    font-weight: 600;
+  }
+
+  .dg-fm-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 12px;
+
+    & + & {
+      border-top: 1px solid var(--dg-border);
+    }
+  }
+
+  .dg-fm-heading {
+    font-size: 0.85em;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--dg-muted);
+  }
+
+  .dg-fm-actions {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .dg-link {
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--dg-accent);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .dg-fm-list {
+    max-height: 220px;
+    overflow: auto;
+    border: 1px solid var(--dg-border);
+    border-radius: calc(var(--dg-radius) - 2px);
+    padding: 4px 0;
+  }
+
+  .dg-fm-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 8px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--dg-row-hover);
+    }
+    input {
+      margin: 0;
+      accent-color: var(--dg-accent);
+    }
+  }
+
+  .dg-fm-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &.dg-fm-blank {
+      font-style: italic;
+      color: var(--dg-muted);
+    }
+  }
+
+  .dg-fm-count {
+    color: var(--dg-muted);
+    font-size: 0.85em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dg-fm-note {
+    color: var(--dg-muted);
+    font-size: 0.85em;
+  }
+
+  .dg-fm-footer {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--dg-border);
+    background: var(--dg-bg);
+  }
+
+  .dg-btn-primary {
+    background: var(--dg-accent);
+    border-color: var(--dg-accent);
+    color: #fff;
+
+    &:hover {
+      background: var(--dg-accent);
+      filter: brightness(1.08);
+    }
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  // ---------- Colunas fixas (position: sticky) ----------
+  .dg-pinned {
+    position: sticky;
+    z-index: 1;
+  }
+  .dg-row .dg-cell.dg-pinned {
+    background: inherit; // herda zebra, hover e seleção da linha
+  }
+  .dg-hcell.dg-pinned,
+  .dg-fcell.dg-pinned {
+    z-index: 3;
+    background: var(--dg-header-bg);
+  }
+  .dg-sel-cell.dg-pinned {
+    left: 0;
+  }
+  // Sombra na borda da área fixa quando há conteúdo rolado por baixo.
+  .dg-pin-edge {
+    transition: box-shadow 150ms ease;
+  }
+  .dg-shadow-left .dg-pin-left.dg-pin-edge {
+    box-shadow: 6px 0 8px -4px rgb(0 0 0 / 0.18);
+  }
+  .dg-shadow-right .dg-pin-right.dg-pin-edge {
+    box-shadow: -6px 0 8px -4px rgb(0 0 0 / 0.18);
+  }
+  .dg-pin-left.dg-pin-edge {
+    border-right: 1px solid var(--dg-border);
+  }
+  .dg-pin-right.dg-pin-edge {
+    border-left: 1px solid var(--dg-border);
+  }
+
+  // Menu da coluna
+  .dg-menu-trigger svg {
+    fill: currentColor;
+    stroke: none;
+  }
+  .dg-colmenu {
+    width: 240px;
+    padding-bottom: 6px;
+
+    hr {
+      margin: 4px 0;
+      border: 0;
+      border-top: 1px solid var(--dg-border);
+    }
+  }
+  .dg-menu-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 6px 12px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+      background: var(--dg-row-hover);
+      outline: none;
+    }
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    &.dg-checked {
+      color: var(--dg-accent);
+      font-weight: 600;
+    }
+  }
+  .dg-mi {
+    width: 16px;
+    text-align: center;
+    color: var(--dg-muted);
+  }
+  .dg-checked .dg-mi {
+    color: var(--dg-accent);
+  }
+
+  // ---------- Bandas (cabeçalhos agrupados) ----------
+  .dg-band-row {
+    border-bottom: 1px solid var(--dg-border);
+  }
+  .dg-band-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: calc(var(--dg-row-height, 36px) - 6px);
+    padding: 0 var(--dg-cell-px);
+    border-right: 1px solid var(--dg-border);
+    background: var(--dg-header-bg);
+    color: var(--dg-header-fg);
+    font-weight: 600;
+    box-sizing: border-box;
+
+    &.dg-band-empty {
+      border-right-color: transparent;
+    }
+  }
+  .dg-band-label {
+    position: sticky;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // ---------- Detalhe da linha ----------
+  .dg-exp-cell {
+    justify-content: center;
+    padding: 0;
+  }
+  .dg-exp-cell.dg-pinned {
+    left: 0;
+  }
+  .dg-detail {
+    position: absolute;
+    top: 0;
+    left: 0;
+    min-width: 100%;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--dg-border);
+    background: var(--dg-detail-bg, var(--dg-header-bg));
+    box-shadow: inset 0 6px 6px -6px rgb(0 0 0 / 0.12);
+    cursor: auto;
+  }
+  .dg-detail-inner {
+    position: sticky;
+    left: 0;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 12px 16px 12px 40px;
+    overflow: auto;
+  }
+
+  // ---------- Edição ----------
+  .dg-cell.dg-editing {
+    overflow: visible;
+    z-index: 4;
+    padding: 0;
+
+    &:not(.dg-pinned) {
+      position: relative;
+    }
+  }
+  .dg-row.dg-row-editing {
+    z-index: 6; // o balão de erro passa por cima das linhas de baixo
+  }
+  .dg-editor-wrap {
+    position: absolute;
+    inset: 0;
+  }
+  .dg-editor {
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0 7px;
+    border: 2px solid var(--dg-accent);
+    border-radius: 0;
+    background: var(--dg-bg);
+    color: var(--dg-fg);
+    font: inherit;
+    outline: none;
+
+    &[aria-invalid='true'] {
+      border-color: #dc2626;
+    }
+    &.dg-align-right {
+      text-align: right;
+    }
+  }
+  .dg-editor-check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+
+    input {
+      margin: 0;
+      width: 16px;
+      height: 16px;
+    }
+  }
+  // Modo linha: a linha inteira em edição.
+  .dg-row.dg-row-edit-mode {
+    background: var(--dg-bg);
+    box-shadow: 0 0 0 2px var(--dg-accent);
+  }
+  .dg-row-actions {
+    position: absolute;
+    top: 0;
+    z-index: 7;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    width: max-content;
+    max-width: 420px;
+    gap: 6px;
+    margin-top: 4px;
+    padding: 6px;
+    border: 1px solid var(--dg-border);
+    border-radius: 6px;
+    background: var(--dg-bg);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
+  }
+  .dg-row-errors {
+    flex-basis: 100%;
+    margin: 0 2px 4px;
+    padding: 0;
+    list-style: none;
+    color: #dc2626;
+    font-size: 0.9em;
+  }
+  .dg-editor-check:has(input[aria-invalid='true']),
+  .dg-editor[aria-invalid='true'] {
+    border-color: #dc2626;
+  }
+  // Modo grid: células editáveis e alterações pendentes.
+  .dg-grid-editing .dg-cell.dg-editable:not(.dg-editing) {
+    cursor: text;
+  }
+  .dg-grid-editing .dg-viewport {
+    box-shadow: inset 0 0 0 2px var(--dg-accent);
+  }
+  .dg-cell.dg-dirty {
+    background: var(--dg-dirty-bg, rgb(250 204 21 / 0.18));
+    box-shadow: inset 3px 0 0 #eab308;
+  }
+  .dg-pending {
+    color: var(--dg-muted);
+    font-size: 0.9em;
+
+    &.dg-has-pending {
+      color: var(--dg-fg);
+      font-weight: 600;
+    }
+  }
+  .dg-editor-error {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 5;
+    margin-top: 2px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: #dc2626;
+    color: #fff;
+    font-size: 0.85em;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
+  }
+
+  // ---------- Visões salvas ----------
+  .dg-view-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 320px;
+  }
+  .dg-view-label {
+    color: var(--dg-muted);
+  }
+  .dg-view-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .dg-view-dot {
+    color: var(--dg-accent);
+    font-size: 18px;
+    line-height: 0;
+  }
+  .dg-views-pop {
+    width: 300px;
+    padding-bottom: 6px;
+
+    hr {
+      margin: 4px 0;
+      border: 0;
+      border-top: 1px solid var(--dg-border);
+    }
+  }
+  .dg-vm-row {
+    display: flex;
+    align-items: center;
+    padding-right: 6px;
+
+    .dg-menu-btn {
+      flex: 1;
+      min-width: 0;
+    }
+    .dg-icon-btn {
+      opacity: 0;
+    }
+    &:hover .dg-icon-btn,
+    .dg-icon-btn:focus-visible {
+      opacity: 1;
+    }
+  }
+  .dg-vm-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dg-vm-badge {
+    flex: none;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--dg-accent-soft);
+    color: var(--dg-fg);
+    font-size: 0.8em;
+    font-weight: 500;
+  }
+  .dg-icon-btn {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--dg-muted);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--dg-row-hover);
+      color: var(--dg-fg);
+    }
+  }
+  .dg-vm-form {
+    display: flex;
+    gap: 6px;
+    padding: 4px 12px;
+
+    .dg-input {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+  .dg-vm-error {
+    padding: 0 12px 4px;
+    color: #dc2626;
+    font-size: 0.85em;
+  }
+  .dg-vm-confirm {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 12px;
+    background: var(--dg-row-hover);
+  }
+  .dg-vm-confirm-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .dg-btn-danger {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #fff;
+
+    &:hover {
+      background: #b91c1c;
+    }
+  }
+
+  // Drag & drop de colunas (CDK)
+  .dg-hcell.cdk-drag-preview {
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.2);
+    border: 1px solid var(--dg-accent);
+    border-radius: 4px;
+    opacity: 0.95;
+  }
+  .dg-hcell.cdk-drag-placeholder {
+    opacity: 0.35;
+    background: var(--dg-accent-soft);
+  }
+  .dg-group-panel .dg-hcell.cdk-drag-placeholder {
+    height: 28px;
+    border-radius: 999px;
+    border: 1px dashed var(--dg-accent);
+  }
+  .dg-chip.cdk-drag-preview {
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.2);
+  }
+  .dg-chip.cdk-drag-placeholder {
+    opacity: 0.35;
+  }
+  .dg-header-row.cdk-drop-list-dragging .dg-hcell:not(.cdk-drag-placeholder),
+  .dg-group-panel.cdk-drop-list-dragging .dg-chip:not(.cdk-drag-placeholder) {
+    transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+  }
+  .cdk-drag-animating {
+    transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+  }
+
+  // ---------- Linha de filtros ----------
+  .dg-filter-row {
+    border-top: 1px solid var(--dg-border);
+  }
+
+  .dg-fcell {
+    padding: 4px;
+    border-right: 1px solid var(--dg-border);
+    min-width: 0;
+  }
+
+  .dg-filter-cell {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+
+    .dg-input {
+      flex: 1;
+      width: 100%;
+      padding: 3px 6px;
+    }
+  }
+
+  .dg-op {
+    position: relative;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+    color: var(--dg-muted);
+    font-size: 12px;
+
+    &:hover {
+      background: var(--dg-row-hover);
+      color: var(--dg-fg);
+    }
+
+    select {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+    }
+  }
+
+  .dg-clear {
+    flex: none;
+    border: 0;
+    background: transparent;
+    color: var(--dg-muted);
+    cursor: pointer;
+    width: 20px;
+    font-size: 15px;
+    line-height: 1;
+
+    &:hover {
+      color: var(--dg-fg);
+    }
+  }
+
+  // ---------- Seleção ----------
+  .dg-sel-cell {
+    justify-content: center;
+    padding: 0;
+
+    input {
+      margin: 0;
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+      accent-color: var(--dg-accent);
+    }
+  }
+  .dg-hcell.dg-sel-cell {
+    cursor: default;
+  }
+
+  .dg-row.dg-selectable {
+    cursor: pointer;
+  }
+  .dg-row.dg-selected,
+  .dg-row.dg-selected.dg-odd {
+    background: var(--dg-selected-bg);
+  }
+  .dg-row.dg-selected:hover {
+    background: var(--dg-selected-hover);
+  }
+  .dg-row.dg-selected .dg-cell:first-child {
+    box-shadow: inset 3px 0 0 var(--dg-accent);
+  }
+
+  .dg-sel-count {
+    color: var(--dg-fg);
+    font-weight: 600;
+    margin-right: 8px;
+  }
+
+  // ---------- Foco / célula ativa ----------
+  .dg-viewport:focus {
+    outline: none;
+  }
+  .dg-viewport.dg-has-focus .dg-row.dg-active-row {
+    outline: 2px solid var(--dg-accent);
+    outline-offset: -2px;
+    z-index: 1;
+  }
+  .dg-viewport.dg-has-focus .dg-group-cell.dg-active {
+    outline: 2px solid var(--dg-accent);
+    outline-offset: -2px;
+  }
+  .dg-viewport.dg-has-focus .dg-cell.dg-active {
+    outline: 2px solid var(--dg-accent);
+    outline-offset: -2px;
+    border-radius: 2px;
+  }
+
+  .dg-copied {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--dg-accent-soft);
+    color: var(--dg-fg);
+    animation: dg-fade-in 150ms ease-out;
+  }
+  @keyframes dg-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  // ---------- Corpo ----------
+  .dg-body {
+    position: relative;
+    // Recorta as linhas de overscan que passariam do fim (senão a área rolável cresce e a rolagem
+    // esticada perde a proporção). 'clip' não cria contêiner de rolagem: o sticky das fixas continua.
+    overflow: clip;
+  }
+  // Bloco das linhas renderizadas. Posicionado com 'top' (precisão do layout) e não 'transform',
+  // que perde precisão em valores na casa dos milhões de px.
+  .dg-rows {
+    position: absolute;
+    left: 0;
+    width: 100%;
+  }
+
+  .dg-row {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: var(--dg-row-height, 36px);
+    border-bottom: 1px solid var(--dg-border);
+    background: var(--dg-bg);
+    will-change: transform;
+
+    &.dg-odd {
+      background: var(--dg-row-alt);
+    }
+    &:not(.dg-group-row):hover {
+      background: var(--dg-row-hover);
+    }
+  }
+
+  .dg-cell {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: 0 var(--dg-cell-px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    &.dg-align-end {
+      justify-content: flex-end;
+      font-variant-numeric: tabular-nums;
+    }
+    &.dg-align-center {
+      justify-content: center;
+    }
+  }
+
+  .dg-group-row {
+    background: var(--dg-group-bg);
+    font-weight: 500;
+  }
+
+  .dg-group-cell {
+    cursor: pointer;
+    user-select: none;
+    overflow: visible; // necessário para o rótulo sticky
+  }
+  .dg-group-label {
+    position: sticky;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .dg-toggle {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    transition: transform 150ms ease;
+
+    &.dg-open {
+      transform: rotate(90deg);
+    }
+    &:hover {
+      background: rgb(0 0 0 / 0.08);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--dg-accent);
+    }
+  }
+
+  .dg-group-field,
+  .dg-group-count {
+    color: var(--dg-muted);
+    font-weight: 400;
+  }
+
+  .dg-agg {
+    font-weight: 600;
+  }
+
+  .dg-loading-row {
+    display: flex;
+    align-items: center;
+    padding: 0 var(--dg-cell-px);
+    width: 100%;
+  }
+
+  .dg-skeleton {
+    display: block;
+    width: 60%;
+    height: 10px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--dg-border) 25%, var(--dg-row-hover) 50%, var(--dg-border) 75%);
+    background-size: 200% 100%;
+    animation: dg-shimmer 1.2s infinite linear;
+  }
+
+  @keyframes dg-shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  .dg-empty {
+    position: sticky;
+    left: 0;
+    padding: 32px;
+    text-align: center;
+    color: var(--dg-muted);
+  }
+
+  .dg-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    bottom: 33px;
+    overflow: hidden;
+    background: var(--dg-accent-soft);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 30%;
+      background: var(--dg-accent);
+      animation: dg-progress 1s infinite ease-in-out;
+    }
+  }
+
+  @keyframes dg-progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(350%);
+    }
+  }
+
+  .dg-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 34px;
+    padding: 0 10px;
+    border-top: 1px solid var(--dg-border);
+    color: var(--dg-muted);
+    background: var(--dg-header-bg);
+  }
+}
+
+// Proteção: resets globais sem camada (ex.: `button { border-radius: 0 }`, `ul { padding-left: 2rem }`)
+// não alcançam os controles do próprio grid. `revert-layer` devolve o valor das camadas, onde
+// ficam o grid e as utilidades do Tailwind. Conteúdo do usuário (templates, detalhe, slots) fica de fora.
+// Especificidade (0,0,2): vence resets de elemento (`button`, `ul li`) em qualquer ordem, mas perde
+// para qualquer seletor com classe — `.dg-btn { ... }` no CSS da aplicação continua funcionando.
+:is(button, input, select, textarea, label, ul, ol, li):not(dg-x):where(.dg-grid *):not(
+    :where(.dg-user *, [dgToolbar], [dgToolbar] *, [dgFooter], [dgFooter] *)
+  ) {
+  all: revert-layer;
+}

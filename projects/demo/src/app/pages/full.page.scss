@@ -1,0 +1,64 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 32px);
+  gap: 8px;
+  box-sizing: border-box;
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  h1 { font-size: 20px; margin: 0 12px 0 0; }
+  button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; }
+  .grow { flex: 1; }
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  button.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+}
+.hint { margin: 0; color: #6b7280; font-size: 13px; }
+main { flex: 1; min-height: 0; }
+.badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: #fef3c7;
+  color: #92400e;
+  &.ok { background: #dcfce7; color: #166534; }
+}
+
+.detail {
+  display: flex;
+  gap: 24px;
+  height: 100%;
+}
+.detail-info {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  align-content: start;
+  margin: 0;
+  min-width: 220px;
+
+  dt {
+    color: #6b7280;
+  }
+  dd {
+    margin: 0;
+    font-weight: 500;
+  }
+  .link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #2563eb;
+    cursor: pointer;
+  }
+}
+.detail-grid {
+  flex: 1;
+  max-width: 760px;
+  min-height: 0;
+}

@@ -1,0 +1,83 @@
+/*
+ * Tema Tailwind CSS 4 para o grid.
+ *
+ * Importe no CSS onde está o Tailwind, depois dele:
+ *
+ *   @import "tailwindcss";
+ *   @import "grid/themes/tailwind.css";
+ *
+ * - Cor de destaque: `--color-primary` do seu @theme; com PrimeNG + tailwindcss-primeui, a cor
+ *   primária do preset (`--p-primary-color`); senão `blue-600`.
+ * - Tons neutros: escala `surface` (tailwindcss-primeui / PrimeNG) ou `gray` do Tailwind.
+ * - Modo escuro: segue a variante `dark:` do projeto (incluindo `@custom-variant dark (...)`)
+ *   e também a classe `dg-dark`.
+ *
+ * As regras usam `:where()` (especificidade zero): qualquer classe sua sobrescreve as variáveis.
+ */
+
+:where(.dg-grid) {
+  --dg-tw-primary: var(--color-primary, var(--p-primary-color, var(--color-blue-600, #155dfc)));
+  --dg-tw-0: var(--color-surface-0, var(--p-surface-0, var(--color-white, #fff)));
+  --dg-tw-50: var(--color-surface-50, var(--p-surface-50, var(--color-gray-50, #f9fafb)));
+  --dg-tw-100: var(--color-surface-100, var(--p-surface-100, var(--color-gray-100, #f3f4f6)));
+  --dg-tw-200: var(--color-surface-200, var(--p-surface-200, var(--color-gray-200, #e5e7eb)));
+  --dg-tw-300: var(--color-surface-300, var(--p-surface-300, var(--color-gray-300, #d1d5dc)));
+  --dg-tw-400: var(--color-surface-400, var(--p-surface-400, var(--color-gray-400, #99a1af)));
+  --dg-tw-500: var(--color-surface-500, var(--p-surface-500, var(--color-gray-500, #6a7282)));
+  --dg-tw-600: var(--color-surface-600, var(--p-surface-600, var(--color-gray-600, #4a5565)));
+  --dg-tw-700: var(--color-surface-700, var(--p-surface-700, var(--color-gray-700, #364153)));
+  --dg-tw-800: var(--color-surface-800, var(--p-surface-800, var(--color-gray-800, #1e2939)));
+  --dg-tw-900: var(--color-surface-900, var(--p-surface-900, var(--color-gray-900, #101828)));
+  --dg-tw-950: var(--color-surface-950, var(--p-surface-950, var(--color-gray-950, #030712)));
+
+  --dg-radius: var(--p-content-border-radius, var(--radius-lg, 0.5rem));
+  --dg-bg: var(--dg-tw-0);
+  --dg-fg: var(--dg-tw-800);
+  --dg-muted: var(--dg-tw-500);
+  --dg-border: var(--dg-tw-200);
+  --dg-header-bg: var(--dg-tw-50);
+  --dg-header-fg: var(--dg-tw-600);
+  --dg-row-alt: color-mix(in oklab, var(--dg-tw-50) 60%, var(--dg-bg));
+  --dg-row-hover: var(--dg-tw-100);
+  --dg-group-bg: var(--dg-tw-100);
+  --dg-input-bg: var(--dg-tw-0);
+  --dg-accent: var(--dg-tw-primary);
+  --dg-accent-soft: color-mix(in oklab, var(--dg-accent) 18%, var(--dg-bg));
+  --dg-selected-bg: color-mix(in oklab, var(--dg-accent) 9%, var(--dg-bg));
+  --dg-selected-hover: color-mix(in oklab, var(--dg-accent) 15%, var(--dg-bg));
+
+  @variant dark {
+    --dg-bg: var(--dg-tw-900);
+    --dg-fg: var(--dg-tw-100);
+    --dg-muted: var(--dg-tw-400);
+    --dg-border: var(--dg-tw-800);
+    --dg-header-bg: color-mix(in oklab, var(--dg-tw-800) 45%, var(--dg-tw-900));
+    --dg-header-fg: var(--dg-tw-300);
+    --dg-row-alt: color-mix(in oklab, var(--dg-tw-800) 22%, var(--dg-tw-900));
+    --dg-row-hover: color-mix(in oklab, var(--dg-tw-800) 70%, var(--dg-tw-900));
+    --dg-group-bg: var(--dg-tw-800);
+    --dg-input-bg: var(--dg-tw-950);
+    --dg-accent-soft: color-mix(in oklab, var(--dg-accent) 32%, var(--dg-bg));
+    --dg-selected-bg: color-mix(in oklab, var(--dg-accent) 20%, var(--dg-bg));
+    --dg-selected-hover: color-mix(in oklab, var(--dg-accent) 28%, var(--dg-bg));
+    color-scheme: dark;
+  }
+}
+
+/* Mesma paleta escura para quem usa a classe `dg-dark` do grid. */
+:where(.dg-grid.dg-dark, .dg-dark .dg-grid) {
+  --dg-bg: var(--dg-tw-900);
+  --dg-fg: var(--dg-tw-100);
+  --dg-muted: var(--dg-tw-400);
+  --dg-border: var(--dg-tw-800);
+  --dg-header-bg: color-mix(in oklab, var(--dg-tw-800) 45%, var(--dg-tw-900));
+  --dg-header-fg: var(--dg-tw-300);
+  --dg-row-alt: color-mix(in oklab, var(--dg-tw-800) 22%, var(--dg-tw-900));
+  --dg-row-hover: color-mix(in oklab, var(--dg-tw-800) 70%, var(--dg-tw-900));
+  --dg-group-bg: var(--dg-tw-800);
+  --dg-input-bg: var(--dg-tw-950);
+  --dg-accent-soft: color-mix(in oklab, var(--dg-accent) 32%, var(--dg-bg));
+  --dg-selected-bg: color-mix(in oklab, var(--dg-accent) 20%, var(--dg-bg));
+  --dg-selected-hover: color-mix(in oklab, var(--dg-accent) 28%, var(--dg-bg));
+  color-scheme: dark;
+}

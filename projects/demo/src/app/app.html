@@ -1,0 +1,30 @@
+<aside class="sidebar">
+  <a class="brand" routerLink="/">
+    <span class="logo" aria-hidden="true">▦</span>
+    <span>ng-grid <small>demo</small></span>
+  </a>
+  <nav aria-label="Exemplos">
+    @for (group of nav; track group.label) {
+      <div class="nav-group">
+        <div class="nav-title">{{ group.label }}</div>
+        @for (item of group.items; track item.path) {
+          <a [routerLink]="'/' + item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ item.label }}</a>
+        }
+      </div>
+    }
+  </nav>
+  <div class="theme theme-style">
+    <span>Estilo do grid</span>
+    <span class="seg">
+      <button type="button" [class.active]="gridStyle.name() === 'padrao'" (click)="gridStyle.name.set('padrao')">Padrão</button>
+      <button type="button" [class.active]="gridStyle.name() === 'tailwind'" (click)="gridStyle.name.set('tailwind')">Tailwind</button>
+    </span>
+  </div>
+  <label class="theme">
+    <input type="checkbox" [checked]="dark()" (change)="dark.set(!dark())" />
+    Tema escuro
+  </label>
+</aside>
+<main class="content">
+  <router-outlet />
+</main>
