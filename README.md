@@ -3,6 +3,8 @@
 Data grid para **Angular 21+**: standalone, signals, zoneless e OnPush. A única dependência é o `@angular/cdk`
 (drag & drop). Feito para escalar: de 100 linhas em memória a **milhões no servidor**.
 
+**Demo:** https://hudysouza.github.io/ng-grid/
+
 > Prova de conceito. A API ainda pode mudar.
 
 ## Recursos
