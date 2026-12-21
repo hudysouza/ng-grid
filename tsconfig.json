@@ -5,7 +5,7 @@
   "compilerOptions": {
     "strict": true,
     "paths": {
-      "grid": ["./projects/grid/src/public-api.ts"]
+      "@hudysouza/ng-grid": ["./projects/grid/src/public-api.ts"]
     },
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": true,

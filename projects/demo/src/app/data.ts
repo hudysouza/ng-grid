@@ -1,4 +1,4 @@
-import { ColumnDef } from 'grid';
+import { ColumnDef } from '@hudysouza/ng-grid';
 
 export interface Order {
   id: number;

@@ -34,7 +34,7 @@ export default class OverviewPage {
   protected readonly code = [
     {
       label: 'app.config.ts',
-      code: `import { provideDataGrid } from 'grid';
+      code: `import { provideDataGrid } from '@hudysouza/ng-grid';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -45,7 +45,7 @@ export const appConfig: ApplicationConfig = {
     },
     {
       label: 'componente.ts',
-      code: `import { DataGrid, ColumnDef } from 'grid';
+      code: `import { DataGrid, ColumnDef } from '@hudysouza/ng-grid';
 
 @Component({
   imports: [DataGrid],

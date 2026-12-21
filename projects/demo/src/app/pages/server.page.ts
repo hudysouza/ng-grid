@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { ColumnDef, DataGrid, ServerDataSource, ServerFetcher } from 'grid';
+import { ColumnDef, DataGrid, ServerDataSource, ServerFetcher } from '@hudysouza/ng-grid';
 import { BRL, generateOrders, Order } from '../data';
 import { createFakeDistinct, createFakeServer } from '../fake-server';
 import { DemoPage } from '../shared/demo-page';

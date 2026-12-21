@@ -1,6 +1,6 @@
 import { JsonPipe } from '@angular/common';
 import { Component, signal } from '@angular/core';
-import { ColumnDef, DataGrid, GridState } from 'grid';
+import { ColumnDef, DataGrid, GridState } from '@hudysouza/ng-grid';
 import { BRL, generateOrders, Order } from '../data';
 import { DemoPage } from '../shared/demo-page';
 

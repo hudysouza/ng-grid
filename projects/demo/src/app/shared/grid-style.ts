@@ -4,7 +4,7 @@ export type GridStyleName = 'padrao' | 'tailwind';
 
 /**
  * Estilo dos grids da demo. "Tailwind" carrega o bundle `grid-tailwind.css`
- * (o tema `grid/themes/tailwind.css` processado pelo Tailwind); "Padrão" o remove.
+ * (o tema `@hudysouza/ng-grid/themes/tailwind.css` processado pelo Tailwind); "Padrão" o remove.
  */
 @Injectable({ providedIn: 'root' })
 export class GridStyle {

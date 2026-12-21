@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { ColumnDef, DataGrid, DgCellDef, GridClasses, GridState } from 'grid';
+import { ColumnDef, DataGrid, DgCellDef, GridClasses, GridState } from '@hudysouza/ng-grid';
 import { BRL, generateOrders, Order } from '../data';
 import { DemoPage } from '../shared/demo-page';
 import { GridStyle } from '../shared/grid-style';
@@ -37,7 +37,7 @@ const CLASSES: GridClasses = {
       <div intro>
         <ul>
           <li>
-            <strong>Tema</strong>: <code>&#64;import "grid/themes/tailwind.css"</code> liga as variáveis do grid ao seu
+            <strong>Tema</strong>: <code>&#64;import "@hudysouza/ng-grid/themes/tailwind.css"</code> liga as variáveis do grid ao seu
             Tailwind: cor <code>primary</code> (ou a primária do preset PrimeNG, via <code>tailwindcss-primeui</code>), tons
             <code>surface</code>/<code>gray</code>, raio e a variante <code>dark:</code> do projeto.
           </li>
@@ -173,7 +173,7 @@ export default class TailwindPage {
 @plugin "tailwindcss-primeui";          /* opcional: cores do preset PrimeNG */
 @custom-variant dark (&:where(.app-dark, .app-dark *));
 
-@import "grid/themes/tailwind.css";     /* tema do grid */
+@import "@hudysouza/ng-grid/themes/tailwind.css";     /* tema do grid */
 
 /* Sem PrimeNG? Defina a primária no @theme (senão: blue-600) */
 @theme {

@@ -1,6 +1,6 @@
 /*
  * Tema Tailwind do grid, carregado sob demanda pelo seletor "Estilo do grid" da demo.
- * Num app de verdade basta: @import "tailwindcss"; @import "grid/themes/tailwind.css";
+ * Num app de verdade basta: @import "tailwindcss"; @import "@hudysouza/ng-grid/themes/tailwind.css";
  */
 @import 'tailwindcss/theme.css' layer(theme);
 @custom-variant dark (&:where(.demo-dark, .demo-dark *));

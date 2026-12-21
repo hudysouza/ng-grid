@@ -15,7 +15,7 @@ Recursos:
 ## Uso básico
 
 ```ts
-import { DataGrid, DgCellDef, ColumnDef } from 'grid';
+import { DataGrid, DgCellDef, ColumnDef } from '@hudysouza/ng-grid';
 
 columns: ColumnDef<Pedido>[] = [
   { field: 'cliente', header: 'Cliente' },
@@ -314,7 +314,7 @@ Os estilos do grid ficam na camada `@layer components.dg-grid`. Consequências:
 @plugin "tailwindcss-primeui";      /* opcional: cores do preset PrimeNG */
 @custom-variant dark (&:where(.app-dark, .app-dark *));
 
-@import "grid/themes/tailwind.css";
+@import "@hudysouza/ng-grid/themes/tailwind.css";
 ```
 
 O tema liga as variáveis do grid ao Tailwind:

@@ -1,6 +1,23 @@
 {
-  "name": "grid",
-  "version": "0.0.1",
+  "name": "@hudysouza/ng-grid",
+  "version": "0.1.0",
+  "description": "Data grid para Angular 21+: filtros, agrupamento, edi\u00e7\u00e3o, master/detail, colunas fixas, bandas, vis\u00f5es salvas e modo servidor com 1M+ linhas.",
+  "keywords": [
+    "angular",
+    "data-grid",
+    "datagrid",
+    "table",
+    "signals",
+    "virtual-scroll",
+    "tailwindcss",
+    "primeng"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hudysouza/ng-grid.git",
+    "directory": "projects/grid"
+  },
+  "homepage": "https://hudysouza.github.io/ng-grid/",
   "peerDependencies": {
     "@angular/common": "^21.2.0",
     "@angular/core": "^21.2.0",

@@ -4,7 +4,7 @@
  * Importe no CSS onde está o Tailwind, depois dele:
  *
  *   @import "tailwindcss";
- *   @import "grid/themes/tailwind.css";
+ *   @import "@hudysouza/ng-grid/themes/tailwind.css";
  *
  * - Cor de destaque: `--color-primary` do seu @theme; com PrimeNG + tailwindcss-primeui, a cor
  *   primária do preset (`--p-primary-color`); senão `blue-600`.

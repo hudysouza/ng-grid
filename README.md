@@ -36,10 +36,26 @@ Data grid para **Angular 21+**: standalone, signals, zoneless e OnPush. A única
 - Classes por região (`[classes]`): utilitários do Tailwind vencem o CSS do grid sem `!important`.
 - Todos os textos são traduzíveis. O padrão é pt-BR.
 
+## Instalação
+
+Cada versão é publicada como pacote nas [Releases](https://github.com/hudysouza/ng-grid/releases):
+
+```bash
+npm install https://github.com/hudysouza/ng-grid/releases/download/v0.1.0/hudysouza-ng-grid-0.1.0.tgz
+npm install @angular/cdk   # se o projeto ainda não tiver
+```
+
+Para gerar uma versão: `git tag v0.1.0 && git push origin v0.1.0`. O workflow roda os testes, faz o build e
+anexa o `.tgz` à release; a versão do pacote vem da tag.
+
+Para testar mudanças locais em outro projeto sem criar release: `npx ng build grid`, depois `npm pack` em
+`dist/grid` e `npm install <caminho do .tgz>` no projeto. Evite `npm link`, que costuma duplicar o
+`@angular/core`.
+
 ## Uso
 
 ```ts
-import { ColumnDef, DataGrid } from 'grid';
+import { ColumnDef, DataGrid } from '@hudysouza/ng-grid';
 
 @Component({
   imports: [DataGrid],

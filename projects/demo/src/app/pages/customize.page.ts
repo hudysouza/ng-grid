@@ -1,5 +1,5 @@
 import { Component, computed, signal } from '@angular/core';
-import { ColumnDef, DataGrid, DgCellDef, GridTexts } from 'grid';
+import { ColumnDef, DataGrid, DgCellDef, GridTexts } from '@hudysouza/ng-grid';
 import { BRL, generateOrders, Order } from '../data';
 import { DemoPage } from '../shared/demo-page';
 

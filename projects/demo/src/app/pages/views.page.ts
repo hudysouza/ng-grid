@@ -1,5 +1,5 @@
 import { Component, effect, signal } from '@angular/core';
-import { ColumnDef, DataGrid, GridState, LocalStorageViewStore } from 'grid';
+import { ColumnDef, DataGrid, GridState, LocalStorageViewStore } from '@hudysouza/ng-grid';
 import { BRL, generateOrders, Order } from '../data';
 import { DemoPage } from '../shared/demo-page';
 

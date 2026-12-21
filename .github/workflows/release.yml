@@ -1,0 +1,58 @@
+# Cria uma release com o pacote da biblioteca (.tgz) a cada tag vX.Y.Z.
+#
+#   git tag v0.1.0 && git push origin v0.1.0
+#
+# Instalação nos projetos:
+#   npm install https://github.com/<dono>/<repo>/releases/download/v0.1.0/hudysouza-ng-grid-0.1.0.tgz
+name: Release da biblioteca
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx ng test grid --watch=false
+
+      # A versão do pacote vem da tag (v0.2.0 -> 0.2.0): não precisa editar o package.json.
+      - name: Versão da tag
+        id: version
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          cd projects/grid && npm version "$VERSION" --no-git-tag-version --allow-same-version
+
+      - run: npx ng build grid
+
+      - name: Empacota
+        id: pack
+        working-directory: dist/grid
+        run: echo "file=$(npm pack --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: Cria a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE: dist/grid/${{ steps.pack.outputs.file }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.ref_name }}/${{ steps.pack.outputs.file }}
+        run: |
+          cat > notes.md <<NOTES
+          ## Instalação
+
+          \`\`\`bash
+          npm install $URL
+          \`\`\`
+
+          Requer Angular 21+ e \`@angular/cdk\`. Documentação: [README da biblioteca](${{ github.server_url }}/${{ github.repository }}/blob/${{ github.ref_name }}/projects/grid/README.md) · [Demo](https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/)
+          NOTES
+          gh release create "$GITHUB_REF_NAME" "$FILE" --title "$GITHUB_REF_NAME" --notes-file notes.md --generate-notes

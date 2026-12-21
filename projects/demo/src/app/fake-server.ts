@@ -12,7 +12,7 @@ import {
   ServerDistinctFetcher,
   ServerFetcher,
   sortRows,
-} from 'grid';
+} from '@hudysouza/ng-grid';
 
 /**
  * Simula um backend. Num backend real (Node), dá para usar estas mesmas funções do pipeline,

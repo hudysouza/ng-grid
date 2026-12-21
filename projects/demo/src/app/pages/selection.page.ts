@@ -1,5 +1,5 @@
 import { Component, computed, signal } from '@angular/core';
-import { ColumnDef, CopyResult, DataGrid, SelectionMode } from 'grid';
+import { ColumnDef, CopyResult, DataGrid, SelectionMode } from '@hudysouza/ng-grid';
 import { BRL, generateOrders, Order } from '../data';
 import { DemoPage } from '../shared/demo-page';
 

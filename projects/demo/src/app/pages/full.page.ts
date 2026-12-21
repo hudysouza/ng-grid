@@ -1,5 +1,5 @@
 import { Component, computed, effect, signal } from '@angular/core';
-import { CellEditEvent, DataGrid, DgCellDef, DgDetailDef, GridState, LocalStorageViewStore, ServerDataSource } from 'grid';
+import { CellEditEvent, DataGrid, DgCellDef, DgDetailDef, GridState, LocalStorageViewStore, ServerDataSource } from '@hudysouza/ng-grid';
 import { generateOrders, ITEM_COLUMNS, Order, ORDER_COLUMNS, orderItems } from '../data';
 import { createFakeDistinct, createFakeServer } from '../fake-server';
 

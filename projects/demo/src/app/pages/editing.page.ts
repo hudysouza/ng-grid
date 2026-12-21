@@ -1,5 +1,5 @@
 import { Component, computed, signal } from '@angular/core';
-import { CellEditEvent, ColumnDef, DataGrid, EditMode, RowEditEvent } from 'grid';
+import { CellEditEvent, ColumnDef, DataGrid, EditMode, RowEditEvent } from '@hudysouza/ng-grid';
 import { BRL, CATEGORIAS, generateOrders, Order } from '../data';
 import { DemoPage } from '../shared/demo-page';
 
