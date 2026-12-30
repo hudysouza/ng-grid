@@ -21,7 +21,8 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { createFormatter, DG_GRID_CONFIG, GridTexts } from '../core/config';
+import { createFormatter, DG_GRID_CONFIG, GridAppearance, GridTexts } from '../core/config';
+import { filterFieldsOf, groupFieldsOf, nextGroupField, queryColumns } from '../core/columns';
 import { accessorOf } from '../core/pipeline';
 import {
   EditError,
@@ -71,6 +72,16 @@ import {
   viewSignature,
 } from '../core/views';
 
+/** Um campo filtrável no menu de filtro (a coluna, ou uma parte de coluna composta). */
+export interface FilterTarget<T> {
+  field: string;
+  col: ColumnDef<T>;
+  label: string;
+  filterType: FilterType;
+  filterItem: FilterItem | undefined;
+  filterValues: boolean;
+}
+
 export interface ViewColumn<T> {
   col: ColumnDef<T>;
   field: string;
@@ -80,6 +91,10 @@ export interface ViewColumn<T> {
   sortable: boolean;
   filterable: boolean;
   groupable: boolean;
+  /** Campos pelos quais a coluna agrupa (coluna composta: as partes; simples: ela mesma). */
+  groupFields: { field: string; label: string }[];
+  /** Há filtro em algum campo da coluna (o dela ou o de uma parte). */
+  filtered: boolean;
   resizable: boolean;
   reorderable: boolean;
   sortDir: SortDir | null;
@@ -235,6 +250,7 @@ let nextId = 0;
   host: {
     class: 'dg-grid',
     '[style.--dg-row-height.px]': 'rowHeight()',
+    '[class.dg-soft]': "appearance() === 'soft'",
     '[class.dg-grid-editing]': "editMode() === 'grid' && editing()",
   },
 })
@@ -251,6 +267,8 @@ export class DataGrid<T = any> {
   /** Estado do grid, com two-way binding: `[(state)]="gridState"`. */
   readonly state = model<Partial<GridState>>({});
   readonly rowHeight = input(this.config.rowHeight);
+  /** Aparência (ver `GridAppearance`). Padrão: a do `provideDataGrid`, ou `default`. */
+  readonly appearance = input<GridAppearance>(this.config.appearance);
   readonly showToolbar = input(true);
   readonly showGroupPanel = input(true);
   /** Linha de filtros abaixo do cabeçalho (alternativa ao menu de filtro). */
@@ -308,6 +326,12 @@ export class DataGrid<T = any> {
   readonly activeView = model<string | null>(null);
   readonly viewsChange = output<GridViewsData>();
 
+  /**
+   * Linhas que passam nos filtros do grid (colunas + busca rápida), na ordem dos dados. Emite quando
+   * muda. Só com dados em memória (`data`); no modo servidor o grid não tem todas as linhas.
+   * Útil para totais fora do grid seguirem o que ele mostra.
+   */
+  readonly filteredData = output<readonly T[]>();
   readonly rowClick = output<RowClickEvent<T>>();
   readonly rowActivate = output<RowActivateEvent<T>>();
   readonly copied = output<CopyResult>();
@@ -352,6 +376,18 @@ export class DataGrid<T = any> {
   protected readonly ds = computed<GridDataSource<T>>(() => this.dataSource() ?? this.client);
 
   private readonly colMap = computed(() => new Map(this.columns().map((c) => [c.field, c])));
+  /** Colunas de verdade + as virtuais das partes: é o que o pipeline (e o agrupamento/filtro) enxerga. */
+  private readonly queryCols = computed(() => queryColumns(this.columns()));
+  private readonly fieldMap = computed(() => new Map(this.queryCols().map((c) => [c.field, c])));
+  private labelOf(field: string): string {
+    const col = this.colMap().get(field);
+    if (col) return col.header ?? field;
+    for (const c of this.columns()) {
+      const part = c.parts?.find((p) => p.field === field);
+      if (part) return part.header ?? field;
+    }
+    return this.fieldMap().get(field)?.header ?? field;
+  }
 
   private readonly orderedColumns = computed(() => {
     const map = this.colMap();
@@ -379,7 +415,9 @@ export class DataGrid<T = any> {
       ...visible.filter((c) => !pinOf(c)),
       ...visible.filter((c) => pinOf(c) === 'right'),
     ];
+    const fields = this.fieldMap();
     const list: ViewColumn<T>[] = ordered.map((col) => {
+        const groupFields = groupFieldsOf(col, fields);
         const sortIndex = st.sort.findIndex((x) => x.field === col.field);
         const pin = pinOf(col);
         return {
@@ -389,8 +427,10 @@ export class DataGrid<T = any> {
           width: st.widths[col.field] ?? col.width ?? this.config.defaultColumnWidth,
           align: col.align ?? (col.type === 'number' ? 'end' : col.type === 'boolean' ? 'center' : 'start'),
           sortable: col.sortable !== false,
-          filterable: col.filterable !== false,
-          groupable: col.groupable !== false,
+          filterable: filterFieldsOf(col, fields).length > 0,
+          groupable: groupFields.length > 0,
+          groupFields: groupFields.map((field) => ({ field, label: this.labelOf(field) })),
+          filtered: st.filters.some((f) => f.field === col.field || filterFieldsOf(col, fields).includes(f.field)),
           resizable: col.resizable !== false,
           reorderable: col.reorderable !== false,
           sortDir: sortIndex >= 0 ? st.sort[sortIndex].dir : null,
@@ -453,11 +493,16 @@ export class DataGrid<T = any> {
   protected readonly gridTemplate = computed(() => {
     const cols = this.viewColumns();
     const fit = this.fitColumns();
-    // A coluna que estica é a última livre (esticar uma fixa desalinharia o sticky).
-    let flex = -1;
-    if (fit) for (let i = cols.length - 1; i >= 0; i--) if (!cols[i].pin) { flex = i; break; }
-    if (fit && flex < 0) flex = cols.length - 1;
-    const tracks = cols.map((c, i) => (i === flex ? `minmax(${c.width}px, 1fr)` : `${c.width}px`));
+    // Quem estica: as colunas livres com `flex`; sem nenhuma, a última livre
+    // (esticar uma fixa desalinharia o sticky).
+    const weight = (c: ViewColumn<T>) => (c.pin || !c.col.flex ? 0 : c.col.flex === true ? 1 : Math.max(0, c.col.flex));
+    const flexes = fit ? cols.map(weight) : cols.map(() => 0);
+    if (fit && !flexes.some((w) => w > 0)) {
+      let last = -1;
+      for (let i = cols.length - 1; i >= 0; i--) if (!cols[i].pin) { last = i; break; }
+      flexes[last < 0 ? cols.length - 1 : last] = 1;
+    }
+    const tracks = cols.map((c, i) => (flexes[i] > 0 ? `minmax(${c.width}px, ${flexes[i]}fr)` : `${c.width}px`));
     if (this.checkboxColumn()) tracks.unshift(`${SELECT_COL_WIDTH}px`);
     if (this.detailColumn()) tracks.unshift(`${DETAIL_COL_WIDTH}px`);
     return tracks.join(' ');
@@ -476,7 +521,7 @@ export class DataGrid<T = any> {
   protected readonly aggColumns = computed(() => this.viewColumns().slice(this.groupSpan()));
 
   protected readonly groupChips = computed(() =>
-    this.s().groupBy.map((field) => ({ field, label: this.colMap().get(field)?.header ?? field })),
+    this.s().groupBy.map((field) => ({ field, label: this.labelOf(field) })),
   );
 
   private readonly query = computed<GridQuery>(() => {
@@ -785,10 +830,34 @@ export class DataGrid<T = any> {
   private readonly filterPop = viewChild<ElementRef<HTMLElement>>('filterPop');
   protected readonly filterMenu = signal<{ field: string; top: number; left: number; maxHeight: number } | null>(null);
   /** Lista com 0 ou 1 item: o `track` por campo recria o menu ao trocar de coluna. */
-  protected readonly filterMenuColumns = computed(() => {
+  /**
+   * Alvos do menu de filtro aberto: a própria coluna ou, numa coluna composta, uma aba por parte.
+   */
+  protected readonly filterTargets = computed<FilterTarget<T>[]>(() => {
     const field = this.filterMenu()?.field;
     const vc = field ? this.viewColumns().find((c) => c.field === field) : undefined;
-    return vc ? [vc] : [];
+    if (!vc) return [];
+    const fields = this.fieldMap();
+    const types = this.config.filterTypes;
+    const filters = this.s().filters;
+    return filterFieldsOf(vc.col, fields).map((f) => {
+      const col = fields.get(f)!;
+      return {
+        field: f,
+        col,
+        // na aba vale o nome da parte ("Descrição"), não o da coluna que a contém ("Lançamento")
+        label: vc.col.parts?.find((p) => p.field === f)?.header ?? this.labelOf(f),
+        filterType: types[col.filter ?? col.type ?? 'text'] ?? types['text'],
+        filterItem: filters.find((x) => x.field === f),
+        filterValues: col.filterValues !== false,
+      };
+    });
+  });
+  /** Aba escolhida no menu de filtro (coluna composta). */
+  protected readonly filterTab = signal<string | null>(null);
+  protected readonly activeFilterTarget = computed(() => {
+    const list = this.filterTargets();
+    return list.find((t) => t.field === this.filterTab()) ?? list.find((t) => t.filterItem) ?? list[0];
   });
   private lastMenuClose = { field: '', at: 0 };
 
@@ -894,12 +963,18 @@ export class DataGrid<T = any> {
     effect(() => {
       const ctx = {
         query: this.query(),
-        columns: this.columns(),
+        columns: this.queryCols(),
         filterTypes: this.config.filterTypes,
         format: this.format(),
       };
       const ds = this.ds();
       untracked(() => ds.update(ctx));
+    });
+
+    effect(() => {
+      if (this.dataSource()) return;
+      const rows = this.client.filtered();
+      untracked(() => this.filteredData.emit(rows));
     });
 
     effect(() => {
@@ -1313,13 +1388,16 @@ export class DataGrid<T = any> {
       moveItemInArray(groupBy, event.previousIndex, event.currentIndex);
       this.patchState({ groupBy });
     } else {
-      this.addGroup(event.item.data, event.currentIndex);
+      // Coluna composta: agrupa pela próxima parte livre (Categoria, depois Subcategoria...).
+      const col = this.colMap().get(event.item.data);
+      const field = col ? nextGroupField(col, this.fieldMap(), this.s().groupBy) : event.item.data;
+      if (field) this.addGroup(field, event.currentIndex);
     }
   }
 
   protected readonly canEnterGroupPanel = (drag: CdkDrag<string>): boolean => {
     const col = this.colMap().get(drag.data);
-    return !!col && col.groupable !== false && !this.s().groupBy.includes(drag.data);
+    return !!col && !!nextGroupField(col, this.fieldMap(), this.s().groupBy);
   };
 
   protected startResize(event: PointerEvent, vc: ViewColumn<T>): void {
@@ -1358,6 +1436,7 @@ export class DataGrid<T = any> {
     let top = cell.bottom + 2;
     const minHeight = Math.min(360, window.innerHeight - 16);
     if (window.innerHeight - top - 8 < minHeight) top = Math.max(8, window.innerHeight - 8 - minHeight);
+    this.filterTab.set(null);
     this.filterMenu.set({ field: vc.field, top, left, maxHeight: Math.min(560, window.innerHeight - top - 8) });
     if (!pop.matches(':popover-open')) pop.showPopover();
   }
@@ -1424,7 +1503,7 @@ export class DataGrid<T = any> {
   }
 
   /** Carrega os valores distintos da coluna e formata os rótulos. */
-  protected valuesLoader(vc: ViewColumn<T>): (() => Promise<FilterMenuValue[]>) | undefined {
+  protected valuesLoader(vc: Pick<ViewColumn<T>, 'field' | 'col'>): (() => Promise<FilterMenuValue[]>) | undefined {
     const ds = this.ds();
     if (!ds.distinctValues) return undefined;
     const format = this.format();
@@ -1449,13 +1528,13 @@ export class DataGrid<T = any> {
   }
 
   protected groupLabel(group: GroupRow): string {
-    const col = this.colMap().get(group.field);
+    const col = this.fieldMap().get(group.field);
     if (!col) return String(group.value ?? '');
     return this.format()(col, group.value) || this.t().blank;
   }
 
   protected groupHeader(group: GroupRow): string {
-    return this.colMap().get(group.field)?.header ?? group.field;
+    return this.labelOf(group.field);
   }
 
   protected formatAggregate(vc: ViewColumn<T>, value: unknown): string {

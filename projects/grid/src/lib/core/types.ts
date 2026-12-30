@@ -48,6 +48,28 @@ export type EditMode = 'cell' | 'row' | 'grid';
 export type EditorKind = 'text' | 'number' | 'date' | 'select' | 'checkbox';
 export type EditorOption = string | number | boolean | { value: unknown; label: string };
 
+/**
+ * Parte de uma coluna composta (ver `ColumnDef.parts`). Uma parte com o mesmo `field` de outra
+ * coluna (visível ou não) usa a definição dela; senão vira uma coluna virtual, que não aparece
+ * na tela nem na lista de colunas, mas pode ser agrupada, filtrada e ordenada.
+ */
+export interface ColumnPart<T = any> {
+  field: string;
+  header?: string;
+  type?: ColumnType;
+  valueGetter?: (row: T) => unknown;
+  formatter?: (value: unknown, row: T | undefined) => string;
+  comparator?: (a: unknown, b: unknown) => number;
+  filter?: string;
+  filterValues?: boolean;
+  /** Padrão: true. */
+  groupable?: boolean;
+  /** Padrão: true. */
+  filterable?: boolean;
+  /** Ver `ColumnDef.skipBlankGroup`. */
+  skipBlankGroup?: boolean;
+}
+
 export interface ColumnDef<T = any> {
   /** Identificador único da coluna. Também é o caminho do valor (aceita `a.b.c`). */
   field: string;
@@ -55,6 +77,17 @@ export interface ColumnDef<T = any> {
   type?: ColumnType;
   width?: number;
   minWidth?: number;
+  /**
+   * Divide a sobra de largura do grid (com `fitColumns`). `true` = 1; números dividem na proporção.
+   * Sem nenhuma coluna `flex`, estica a última coluna livre.
+   */
+  flex?: boolean | number;
+  /**
+   * Coluna composta: a célula mostra vários campos (ex.: descrição + categoria + subcategoria).
+   * Arrastar a coluna para o painel agrupa pela primeira parte agrupável ainda livre (de novo, pela
+   * seguinte: Categoria › Subcategoria); o menu lista cada parte; o filtro ganha uma aba por parte.
+   */
+  parts?: readonly ColumnPart<T>[];
   align?: ColumnAlign;
   hidden?: boolean;
   /** Coluna fixa à esquerda ou à direita (continua visível ao rolar na horizontal). */
@@ -70,6 +103,12 @@ export interface ColumnDef<T = any> {
   sortable?: boolean;
   filterable?: boolean;
   groupable?: boolean;
+  /**
+   * Agrupada abaixo do primeiro nível, as linhas sem valor ficam direto no grupo de cima em vez de
+   * num subgrupo "(vazio)": Mercado › (lançamentos sem subcategoria) junto de Mercado › Feira.
+   * As linhas soltas não entram nos níveis seguintes. No primeiro nível não muda nada.
+   */
+  skipBlankGroup?: boolean;
   resizable?: boolean;
   reorderable?: boolean;
 

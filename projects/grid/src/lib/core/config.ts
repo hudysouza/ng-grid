@@ -34,6 +34,9 @@ export interface GridTexts {
   unpin: string;
   groupByColumn: string;
   ungroupColumn: string;
+  /** Item do menu de uma coluna composta, por parte. */
+  groupByPart: (part: string) => string;
+  ungroupPart: (part: string) => string;
   autoSize: string;
   autoSizeAll: string;
   hideColumn: string;
@@ -116,6 +119,8 @@ export const PT_BR_TEXTS: GridTexts = {
   unpin: 'Desafixar',
   groupByColumn: 'Agrupar por esta coluna',
   ungroupColumn: 'Desagrupar',
+  groupByPart: (part) => `Agrupar por ${part}`,
+  ungroupPart: (part) => `Desagrupar ${part}`,
   autoSize: 'Ajustar largura ao conteúdo',
   autoSizeAll: 'Ajustar todas as colunas',
   hideColumn: 'Ocultar coluna',
@@ -171,9 +176,18 @@ export const PT_BR_TEXTS: GridTexts = {
       : `${shown.toLocaleString('pt-BR')} de ${total.toLocaleString('pt-BR')} registros`,
 };
 
+/**
+ * Aparência:
+ * - `default`: planilha (divisórias entre colunas, cabeçalho e grupos com fundo);
+ * - `soft`: sem divisórias verticais, cabeçalho leve, hover arredondado, grupos como títulos de
+ *   seção; os botões do cabeçalho flutuam sobre a ponta da célula (o rótulo nunca é espremido).
+ */
+export type GridAppearance = 'default' | 'soft';
+
 export interface GridConfig {
   locale: string;
   rowHeight: number;
+  appearance: GridAppearance;
   defaultColumnWidth: number;
   minColumnWidth: number;
   /** Linhas extras renderizadas acima/abaixo da área visível. */
@@ -195,6 +209,7 @@ export interface GridConfig {
 export const DEFAULT_GRID_CONFIG: GridConfig = {
   locale: 'pt-BR',
   rowHeight: 36,
+  appearance: 'default',
   defaultColumnWidth: 150,
   minColumnWidth: 48,
   overscan: 8,

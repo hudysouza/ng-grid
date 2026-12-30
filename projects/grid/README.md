@@ -67,6 +67,42 @@ A antiga linha de filtros continua disponível com `[showFilterRow]="true"`.
 - API: `pinColumn`, `setSort`, `autoSizeColumn`, `autoSizeAllColumns`, `resetColumns`, `setColumnVisible`.
   A fixação fica salva no estado (`state.pinned`).
 
+- **Largura flexível**: `flex: true` (ou um peso, `flex: 2`) faz a coluna dividir a sobra de largura
+  (com `fitColumns`). Sem nenhuma coluna `flex`, estica a última coluna livre.
+
+## Colunas compostas (`parts`)
+
+Uma célula que mostra vários campos (ícone + descrição + categoria › subcategoria, por exemplo) continua
+agrupável e filtrável por cada campo:
+
+```ts
+{
+  field: 'descricao',
+  header: 'Lançamento',
+  flex: true,
+  parts: [
+    { field: 'categoria', header: 'Categoria' },
+    { field: 'subcategoria', header: 'Subcategoria' },
+    { field: 'descricao', header: 'Descrição', groupable: false },
+  ],
+}
+```
+
+- **Agrupar**: arrastar a coluna para o painel agrupa pela primeira parte agrupável ainda livre; arrastar
+  de novo, pela seguinte (Categoria › Subcategoria). O menu da coluna lista "Agrupar por …" por parte.
+- **Filtrar**: o menu de filtro ganha uma aba por parte filtrável; o funil fica ativo com filtro em
+  qualquer uma.
+- Uma parte com o `field` de outra coluna (visível ou oculta) usa a definição dela. Senão vira uma
+  **coluna virtual**: entra no pipeline (agrupar, filtrar, ordenar, busca rápida), mas não na tela nem
+  na lista de colunas. A parte aceita `header`, `type`, `valueGetter`, `formatter`, `comparator`,
+  `filter`, `filterValues`, `groupable` e `filterable`.
+- **Sem subgrupo vazio**: `skipBlankGroup: true` (na parte ou numa coluna comum) faz as linhas sem valor
+  ficarem direto no grupo de cima, depois dos subgrupos, em vez de num subgrupo "(vazio)". Ex.: Mercado ›
+  Feira, e os lançamentos de Mercado sem subcategoria logo abaixo. Vale do segundo nível em diante; as
+  linhas soltas não entram nos níveis seguintes, e o total do grupo continua contando com elas.
+- Funções puras em `core/columns`: `partColumns`, `queryColumns`, `groupFieldsOf`, `filterFieldsOf`,
+  `nextGroupField`.
+
 ## Bandas (cabeçalhos agrupados)
 
 ```ts
@@ -297,6 +333,15 @@ Sobrescreva as variáveis no `dg-grid`, numa classe dele ou em qualquer ancestra
 `--dg-group-bg`, `--dg-selected-bg`, `--dg-input-bg`, `--dg-font`, `--dg-font-size`, `--dg-radius`, `--dg-cell-px`.
 Tema escuro: classe `dg-dark` no grid ou num ancestral (ex.: `<html class="dg-dark">`).
 
+### Aparência `soft`
+
+`<dg-grid appearance="soft">` (ou `provideDataGrid({ appearance: 'soft' })`): sem divisórias verticais,
+cabeçalho leve, hover arredondado e grupos como títulos de seção. Os botões do cabeçalho flutuam sobre a
+ponta da célula, então o rótulo nunca é espremido (em colunas alinhadas à direita, vão para a esquerda).
+O cabeçalho usa o fundo do grid (`--dg-header-bg: var(--dg-bg)`) e os grupos não têm faixa
+(`--dg-group-bg: transparent`); são padrões com especificidade zero, então definir essas variáveis no
+`dg-grid` os substitui. Para trocar só na aparência padrão: `dg-grid:not(.dg-soft) { … }`.
+
 ### Camada CSS
 
 Os estilos do grid ficam na camada `@layer components.dg-grid`. Consequências:
@@ -341,6 +386,9 @@ Para todos os grids: `provideDataGrid({ classes: { … } })`; o `[classes]` do g
 Por coluna: `headerClass` e `cellClass`; por linha: `[rowClass]`.
 
 ## API do componente
+
+Saída `(filteredData)`: as linhas que passam nos filtros do grid (colunas e busca rápida), emitida quando
+muda. Só com `data` em memória. Serve para totais fora do grid seguirem o que ele mostra.
 
 `toggleSort`, `setFilter`, `clearFilters`, `addGroup`, `removeGroup`, `toggleGroup`, `expandAll`,
 `setColumnVisible`, `scrollToIndex`, `exportCsv`, `patchState`, `resetState`.

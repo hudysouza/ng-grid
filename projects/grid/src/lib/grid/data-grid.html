@@ -220,7 +220,7 @@
             <button
               type="button"
               class="dg-filter-btn"
-              [class.dg-active]="vc.filterItem"
+              [class.dg-active]="vc.filtered"
               [class.dg-open]="filterMenu()?.field === vc.field"
               [title]="t().filter"
               [attr.aria-label]="t().filter + ': ' + vc.label"
@@ -527,17 +527,36 @@
   [style.max-height.px]="filterMenu()?.maxHeight"
   (beforetoggle)="onFilterPopToggle($any($event))"
 >
-  @for (vc of filterMenuColumns(); track vc.field) {
-    <dg-filter-menu
-      [field]="vc.field"
-      [label]="vc.label"
-      [type]="vc.filterType"
-      [item]="vc.filterItem"
-      [texts]="t()"
-      [showValues]="vc.filterValues && !!ds().distinctValues"
-      [loadValues]="valuesLoader(vc)"
-      (applied)="applyFilterMenu(vc.field, $event)"
-    />
+  @if (filterTargets().length > 1) {
+    <div class="dg-fm-tabs" role="tablist">
+      @for (ft of filterTargets(); track ft.field) {
+        <button
+          type="button"
+          role="tab"
+          class="dg-fm-tab"
+          [class.dg-on]="ft === activeFilterTarget()"
+          [class.dg-active]="ft.filterItem"
+          [attr.aria-selected]="ft === activeFilterTarget()"
+          (click)="filterTab.set(ft.field)"
+        >
+          {{ ft.label }}
+        </button>
+      }
+    </div>
+  }
+  @if (activeFilterTarget(); as vc) {
+    @for (key of [vc.field]; track key) {
+      <dg-filter-menu
+        [field]="vc.field"
+        [label]="vc.label"
+        [type]="vc.filterType"
+        [item]="vc.filterItem"
+        [texts]="t()"
+        [showValues]="vc.filterValues && !!ds().distinctValues"
+        [loadValues]="valuesLoader(vc)"
+        (applied)="applyFilterMenu(vc.field, $event)"
+      />
+    }
   }
 </div>
 
@@ -581,7 +600,20 @@
     }
     <hr />
     @if (vc.groupable) {
-      @if (s().groupBy.includes(vc.field)) {
+      @if (vc.col.parts?.length) {
+        <!-- coluna composta: um item por parte agrupável -->
+        @for (g of vc.groupFields; track g.field) {
+          @if (s().groupBy.includes(g.field)) {
+            <button type="button" role="menuitem" class="dg-menu-btn dg-checked" (click)="menuAction(() => removeGroup(g.field))">
+              <span class="dg-mi" aria-hidden="true">▤</span>{{ t().ungroupPart(g.label) }}
+            </button>
+          } @else {
+            <button type="button" role="menuitem" class="dg-menu-btn" (click)="menuAction(() => addGroup(g.field))">
+              <span class="dg-mi" aria-hidden="true">▤</span>{{ t().groupByPart(g.label) }}
+            </button>
+          }
+        }
+      } @else if (s().groupBy.includes(vc.field)) {
         <button type="button" role="menuitem" class="dg-menu-btn" (click)="menuAction(() => removeGroup(vc.field))">
           <span class="dg-mi" aria-hidden="true">▤</span>{{ t().ungroupColumn }}
         </button>

@@ -14,6 +14,7 @@ Data grid para **Angular 21+**: standalone, signals, zoneless e OnPush. A única
 - Filtro por coluna, num menu no cabeçalho: por condição (contém, começa com, entre, maior que…) ou por lista de
   valores distintos, com contagem. Também há linha de filtros e busca rápida (ignora acento e maiúsculas).
 - Agrupamento em vários níveis, arrastando colunas, com totais (soma, média, contagem ou função própria).
+- Colunas compostas (`parts`): uma célula com vários campos, agrupável e filtrável por cada um.
 - Modo servidor: os dados vêm do backend em blocos, sob demanda. A demo usa 1 milhão de linhas.
 - Rolagem virtual "esticada", que passa do limite de altura do navegador. Testado com 1M+ linhas.
 
@@ -32,6 +33,7 @@ Data grid para **Angular 21+**: standalone, signals, zoneless e OnPush. A única
 
 **Estilo**
 - Tema por variáveis CSS, com modo escuro.
+- Aparência `soft`: sem divisórias, hover arredondado, grupos como títulos de seção.
 - Tema opcional que segue o **Tailwind CSS 4** e o preset do **PrimeNG** (`tailwindcss-primeui`).
 - Classes por região (`[classes]`): utilitários do Tailwind vencem o CSS do grid sem `!important`.
 - Todos os textos são traduzíveis. O padrão é pt-BR.

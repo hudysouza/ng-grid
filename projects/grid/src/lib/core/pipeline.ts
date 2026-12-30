@@ -199,6 +199,11 @@ export function computeAggregates<T>(rows: readonly T[], columns: readonly Colum
 export interface GroupNode<T> {
   group: Omit<GroupRow, 'expanded'>;
   children: GroupNode<T>[] | null;
+  /**
+   * Linhas que ficam direto neste grupo, sem subgrupo: as de valor vazio no nível seguinte quando a
+   * coluna desse nível tem `skipBlankGroup`. Vêm depois dos subgrupos.
+   */
+  loose?: T[];
   rows: readonly T[];
 }
 
@@ -237,6 +242,18 @@ export function groupRows<T>(
     return ordered.map(({ value, rows: groupRowsList }) => {
       const key = childGroupKey(parentKey, field, value);
       const isLeafLevel = depth === fields.length - 1;
+      // Próximo nível sem subgrupo "(vazio)": quem não tem valor fica solto neste grupo.
+      let childRows: readonly T[] = groupRowsList;
+      let loose: T[] | undefined;
+      if (!isLeafLevel) {
+        const next = cols.get(fields[depth + 1])!;
+        if (next.skipBlankGroup) {
+          const getNext = accessorOf(next);
+          loose = groupRowsList.filter((r) => isBlank(getNext(r)));
+          if (loose.length) childRows = groupRowsList.filter((r) => !isBlank(getNext(r)));
+          else loose = undefined;
+        }
+      }
       return {
         group: {
           kind: 'group',
@@ -248,7 +265,8 @@ export function groupRows<T>(
           aggregates: computeAggregates(groupRowsList, aggColumns),
         },
         rows: groupRowsList,
-        children: isLeafLevel ? null : build(groupRowsList, depth + 1, key),
+        children: isLeafLevel ? null : build(childRows, depth + 1, key),
+        ...(loose ? { loose } : {}),
       };
     });
   };
@@ -268,9 +286,11 @@ export function flattenGroups<T>(
       const expanded = expandDefault !== toggled.has(node.group.key);
       out.push({ ...node.group, expanded });
       if (!expanded) continue;
-      if (node.children) walk(node.children);
-      else {
-        const level = node.group.level + 1;
+      const level = node.group.level + 1;
+      if (node.children) {
+        walk(node.children);
+        for (const data of node.loose ?? []) out.push({ kind: 'data', data, level });
+      } else {
         for (const data of node.rows) out.push({ kind: 'data', data, level });
       }
     }

@@ -1217,6 +1217,228 @@
     color: var(--dg-muted);
     background: var(--dg-header-bg);
   }
+
+  // ---------- Abas do menu de filtro (coluna composta) ----------
+  .dg-fm-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 6px 6px 0;
+    border-bottom: 1px solid var(--dg-border);
+  }
+  .dg-fm-tab {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 6px 8px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    background: transparent;
+    color: var(--dg-muted);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--dg-fg);
+    }
+    &.dg-on {
+      color: var(--dg-fg);
+      border-bottom-color: var(--dg-accent);
+      font-weight: 600;
+    }
+    // filtro ativo nessa parte
+    &.dg-active::after {
+      content: '';
+      position: absolute;
+      top: 5px;
+      right: 3px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--dg-accent);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--dg-accent);
+      outline-offset: -2px;
+    }
+  }
+
+  // ---------- Aparência "soft" ----------
+  // Sem divisórias verticais, cabeçalho leve, linhas com respiro e hover arredondado, grupos como
+  // títulos de seção. As cores continuam vindo das variáveis (definidas aqui com especificidade
+  // zero: a aplicação sobrescreve como em qualquer outra variável).
+  :where(.dg-soft) {
+    --dg-header-bg: var(--dg-bg);
+    --dg-group-bg: transparent;
+    --dg-row-alt: transparent;
+    --dg-cell-px: 12px;
+  }
+
+  .dg-grid.dg-soft {
+    border: 0;
+    border-radius: 0;
+
+    // painel de grupos: só os chips; a dica é discreta
+    .dg-group-panel {
+      min-height: 40px;
+      padding: 4px 4px 8px;
+      border: 1px dashed transparent;
+      border-radius: var(--dg-radius);
+      background: transparent;
+      transition:
+        border-color 150ms ease,
+        background 150ms ease;
+
+      &.cdk-drop-list-receiving {
+        border-color: var(--dg-accent);
+        background: var(--dg-row-hover);
+      }
+    }
+    .dg-group-hint {
+      font-style: normal;
+      font-size: 0.92em;
+      opacity: 0.75;
+    }
+    .dg-chip {
+      padding-block: 5px;
+      background: var(--dg-row-hover);
+    }
+
+    // cabeçalho: rótulos pequenos, sem caixas
+    .dg-hcell {
+      border-right: 0;
+      height: 40px;
+      font-size: 0.86em;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+
+      &.dg-sortable:hover {
+        background: transparent;
+        color: var(--dg-fg);
+      }
+      &.dg-sorted:hover {
+        color: var(--dg-accent);
+      }
+      // rótulo do tamanho do texto, seta de ordenação colada nele
+      .dg-hlabel {
+        flex: 0 1 auto;
+      }
+      &.dg-align-end {
+        justify-content: flex-end;
+      }
+      &.dg-align-center {
+        justify-content: center;
+      }
+      // alça de redimensionar: um traço curto, só no hover
+      .dg-resize {
+        top: 10px;
+        height: auto;
+        bottom: 10px;
+        border-right: 1px solid transparent;
+      }
+      &:hover .dg-resize {
+        border-right-color: var(--dg-border);
+      }
+    }
+
+    // Botões de filtro/menu flutuam sobre a ponta da célula, sem entrar no fluxo: o rótulo nunca é
+    // espremido. Em colunas alinhadas à direita, vão para a ponta esquerda (longe do rótulo).
+    .dg-hcell .dg-filter-btn {
+      position: absolute;
+      top: 50%;
+      translate: 0 -50%;
+      right: 30px;
+      width: 22px;
+      margin: 0;
+      background: var(--dg-header-bg);
+      box-shadow: -6px 0 6px var(--dg-header-bg);
+
+      &.dg-menu-trigger {
+        right: 6px;
+        box-shadow: none;
+      }
+    }
+    .dg-hcell.dg-align-end .dg-filter-btn {
+      right: auto;
+      left: 30px;
+      box-shadow: 6px 0 6px var(--dg-header-bg);
+
+      &.dg-menu-trigger {
+        left: 6px;
+        box-shadow: none;
+      }
+    }
+    .dg-hcell:not(:hover):not(:focus-within) .dg-filter-btn:not(.dg-active):not(.dg-open) {
+      width: 22px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    // linhas: separador fino e recuado; hover como um cartão arredondado atrás do conteúdo
+    .dg-row {
+      border-bottom: 0;
+      background: transparent;
+      isolation: isolate;
+
+      &:not(.dg-group-row) {
+        &::after {
+          content: '';
+          position: absolute;
+          left: 12px;
+          right: 12px;
+          bottom: 0;
+          border-bottom: 1px solid var(--dg-border);
+          opacity: 0.7;
+          pointer-events: none;
+        }
+        &::before {
+          content: '';
+          position: absolute;
+          inset: 3px 0;
+          z-index: -1;
+          border-radius: var(--dg-radius);
+          background: var(--dg-row-hover);
+          opacity: 0;
+          transition: opacity 120ms ease;
+          pointer-events: none;
+        }
+        &:hover {
+          background: transparent;
+        }
+        &:hover::before {
+          opacity: 1;
+        }
+      }
+      &.dg-selected::before {
+        opacity: 1;
+        background: var(--dg-selected-bg);
+      }
+    }
+    .dg-row.dg-selected .dg-cell:first-child {
+      box-shadow: none;
+    }
+
+    // grupos: título de seção, sem faixa
+    .dg-group-row {
+      font-weight: 400;
+      border-bottom: 1px solid var(--dg-border);
+    }
+    .dg-toggle {
+      color: var(--dg-muted);
+      border-radius: 50%;
+    }
+    .dg-agg {
+      font-weight: 700;
+    }
+
+    .dg-footer {
+      border-top: 0;
+      background: transparent;
+      font-size: 0.92em;
+    }
+  }
 }
 
 // Proteção: resets globais sem camada (ex.: `button { border-radius: 0 }`, `ul { padding-left: 2rem }`)
